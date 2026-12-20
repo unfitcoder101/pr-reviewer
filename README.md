@@ -112,7 +112,8 @@ flowchart LR
 uv venv -p 3.13 .venv && uv pip install -p .venv -r requirements-dev.txt -e .
 .venv/bin/prreview review --base main --head my-branch                   # quiet mode, gateway at http://localhost:8000
 .venv/bin/prreview review --diff-file change.diff --mode verbose --format json
-.venv/bin/prreview review --base main --head my-branch --cassette bench/cassettes/mock-s5.jsonl   # replay, no gateway
+.venv/bin/prreview review --diff-file change.diff --run-id demo-1 --record demo.jsonl     # with a gateway running: saves each reply
+.venv/bin/prreview review --diff-file change.diff --run-id demo-1 --cassette demo.jsonl   # replays it, no gateway (a changed prompt or run id is a miss)
 ```
 Gateway: any OpenAI-style `POST /v1/chat/completions`. The client sends `x-tenant`, `x-feature: pr-review`, `x-run-id`, `x-request-id` and `x-expect: json`;
 if the gateway needs a key, put it in the `GATEWAY_API_KEY` environment variable (never on the command line, never in a file).
