@@ -22,6 +22,6 @@ jobs:
       - run: ruff check .
       - run: mypy prreview bench
       - run: python scripts/secret_scan.py
-      - run: coverage run -m pytest && coverage report --fail-under=COVERAGE_GATE
+      - run: coverage run -m pytest && coverage report --fail-under=90
       - name: Bench regression gate (replay only, no model is called)
         run: python -m bench.gate

@@ -178,7 +178,8 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     prs, labels, evidence = load_bench(a.data)
     seeds = list(range(1, a.seeds + 1))
-    profile = None
+    profile: MockProfile | None = None
+    profile_dict: dict | None = None
     if a.mode == "gateway":
         backend: Backend = GatewayBackend(a.gateway, tenant=a.tenant)
         label = "REAL reviewer through the gateway (not simulated)"
