@@ -1,0 +1,4 @@
+bug runs examined: 120 (24 bug PRs x 5 seeds, replayed from bench/cassettes/mock-s5.jsonl)
+runs where verbose caught the bug and quiet did not: 6
+  matching comment was severity=medium, confidence < 0.7: 6
+runs where quiet caught it and verbose did not: 0

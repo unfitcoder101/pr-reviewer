@@ -23,7 +23,7 @@ def test_bench_main_replay_writes_json_and_markdown_labelled_simulated(tmp_path,
 def test_bench_main_gateway_mode_is_labelled_as_a_real_run_and_records_a_cassette(tmp_path, capsys):
     out, cas = tmp_path / "g", tmp_path / "g.jsonl"
     with serve(port=0) as url:
-        assert bench_run.main(["--mode", "gateway", "--gateway", url, "--seeds", "1", "--boot", "20", "--out", str(out), "--record", str(cas)]) == 0
+        assert bench_run.main(["--mode", "gateway", "--yes", "--gateway", url, "--seeds", "1", "--boot", "20", "--out", str(out), "--record", str(cas)]) == 0
     assert "REAL reviewer through the gateway (not simulated)" in (tmp_path / "g.md").read_text()
     assert cas.exists() and cas.read_text().count("\n") >= 72 and json.loads(Path(str(cas) + ".meta.json").read_text())["source"] == "gateway"
 
@@ -56,3 +56,22 @@ def test_ghpost_main_defaults_to_a_dry_run(tmp_path, capsys, monkeypatch):
     monkeypatch.setenv("GITHUB_TOKEN", "t")
     assert ghpost.main([str(f), "--repo", "o/r", "--pr", "4"]) == 0
     assert "dry run" in capsys.readouterr().out
+
+
+def test_gateway_mode_prints_a_plan_and_refuses_to_call_without_yes(tmp_path, capsys):
+    def boom(*a, **k):
+        raise AssertionError("must not call the gateway without --yes")
+    import bench.run as br
+    orig = br.GatewayBackend
+    br.GatewayBackend = boom  # type: ignore[assignment,misc]
+    try:
+        rc = bench_run.main(["--mode", "gateway", "--seeds", "2", "--limit", "5", "--out", str(tmp_path / "x")])
+    finally:
+        br.GatewayBackend = orig  # type: ignore[misc]
+    out = capsys.readouterr().out
+    assert rc == 2 and "20 gateway calls" in out and "--yes" in out and not (tmp_path / "x.json").exists()
+
+
+def test_limit_restricts_the_number_of_prs(tmp_path):
+    assert bench_run.main(["--mode", "mock", "--seeds", "1", "--limit", "6", "--boot", "10", "--out", str(tmp_path / "l")]) == 0
+    assert json.loads((tmp_path / "l.json").read_text())["meta"]["n_prs"] == 6

@@ -175,9 +175,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", required=True, help="writes <out>.json and <out>.md")
     ap.add_argument("--boot", type=int, default=2000)
     ap.add_argument("--name", default=None)
+    ap.add_argument("--limit", type=int, default=None, help="only the first N PRs (start small on a real run)")
+    ap.add_argument("--yes", action="store_true", help="gateway mode only: confirm that you accept the planned number of real calls")
     a = ap.parse_args(argv)
     prs, labels, evidence = load_bench(a.data)
+    if a.limit:
+        prs = prs[: a.limit]
     seeds = list(range(1, a.seeds + 1))
+    if a.mode == "gateway":
+        calls = len(prs) * len(seeds) * 2          # each PR x seed is reviewed plain and with test evidence
+        print(f"PLAN: {calls} gateway calls ({len(prs)} PRs x {len(seeds)} seeds x 2 prompts), plus at most one retry each. "
+              "Estimate tokens with the mock result's tokens_per_pr (docs/results/bench-mock.md).")
+        if not a.yes:
+            print("Not calling anything. Re-run with --yes to accept this plan.")
+            return 2
     profile: MockProfile | None = None
     profile_dict: dict | None = None
     if a.mode == "gateway":
