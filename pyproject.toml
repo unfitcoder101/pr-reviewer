@@ -1,0 +1,38 @@
+[project]
+name = "prreview"
+version = "0.1.0"
+description = "A PR review bot that gives a verdict with few, evidence-backed comments, plus an eval that measures its noise and accuracy."
+requires-python = ">=3.12"
+dependencies = ["httpx>=0.27", "pydantic>=2.7"]
+
+[project.scripts]
+prreview = "prreview.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["prreview*", "bench*"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = false
+warn_unused_ignores = true
+disallow_untyped_defs = true
+check_untyped_defs = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["prreview", "bench"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
