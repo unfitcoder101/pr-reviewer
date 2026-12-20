@@ -35,7 +35,7 @@ Same PRs, paired (second minus first, 95% interval over PRs, sign-flip permutati
 | quiet to quiet + test evidence | precision | +0.53 pts | +0.09 to +1.40 | 0.064 |
 | quiet to quiet + test evidence | false block rate | +0.00 pts | +0.00 to +0.00 | 1.000 |
 
-*simulated, mock reviewer. 36 synthetic PRs (24 with one seeded bug, 12 clean) x 5 seeds, git `74cddba`. Generated from `docs/results/bench-mock.json` by `scripts/build_readme_tables.py`. Intervals resample whole PRs. The mock reviewer's behaviour is an assumption (see the result file), so these numbers test the mechanism, not any real model.*
+*simulated, mock reviewer. 36 synthetic PRs (24 with one seeded bug, 12 clean) x 5 seeds, git `f667c2b`. Generated from `docs/results/bench-mock.json` by `scripts/build_readme_tables.py`. Intervals resample whole PRs. The mock reviewer's behaviour is an assumption (see the result file), so these numbers test the mechanism, not any real model.*
 <!-- results:end -->
 
 How to read it, and what it does and does not show:
