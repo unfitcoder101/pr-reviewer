@@ -1,0 +1,158 @@
+{
+ "pr-001": {
+  "text": "before the change: 1 passed\nafter the change:  1 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-002": {
+  "text": "before the change: 2 passed\nafter the change:  2 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-003": {
+  "text": "before the change: 2 passed\nafter the change:  2 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 88.2% after (-11.8)",
+  "newly_failing": []
+ },
+ "pr-004": {
+  "text": "before the change: 3 passed\nafter the change:  1 failed, 2 passed\nnewly failing tests after the change: test_rewards.py::test_at_threshold\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": [
+   "test_rewards.py::test_at_threshold"
+  ]
+ },
+ "pr-005": {
+  "text": "before the change: 2 passed\nafter the change:  2 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-006": {
+  "text": "before the change: exit code 1\nafter the change:  exit code 1\nnewly failing tests after the change: none",
+  "newly_failing": []
+ },
+ "pr-007": {
+  "text": "before the change: 2 passed\nafter the change:  2 passed\nnewly failing tests after the change: none\nline+branch coverage: 85.7% before, 100.0% after (+14.3)",
+  "newly_failing": []
+ },
+ "pr-008": {
+  "text": "before the change: 2 passed\nafter the change:  2 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-009": {
+  "text": "before the change: 1 passed\nafter the change:  1 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-010": {
+  "text": "before the change: 1 passed\nafter the change:  1 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-011": {
+  "text": "before the change: 2 passed\nafter the change:  2 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-012": {
+  "text": "before the change: 2 passed\nafter the change:  2 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-013": {
+  "text": "before the change: 1 passed\nafter the change:  1 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-014": {
+  "text": "before the change: 1 passed\nafter the change:  1 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-015": {
+  "text": "before the change: 3 passed\nafter the change:  1 failed, 2 passed\nnewly failing tests after the change: test_billing.py::test_total\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": [
+   "test_billing.py::test_total"
+  ]
+ },
+ "pr-016": {
+  "text": "before the change: 2 passed\nafter the change:  2 passed\nnewly failing tests after the change: none\nline+branch coverage: 85.7% before, 100.0% after (+14.3)",
+  "newly_failing": []
+ },
+ "pr-017": {
+  "text": "before the change: 1 passed\nafter the change:  1 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-018": {
+  "text": "before the change: 2 passed\nafter the change:  2 passed\nnewly failing tests after the change: none\nline+branch coverage: 85.7% before, 100.0% after (+14.3)",
+  "newly_failing": []
+ },
+ "pr-019": {
+  "text": "before the change: 2 passed\nafter the change:  2 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-020": {
+  "text": "before the change: 1 passed\nafter the change:  1 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-021": {
+  "text": "before the change: 1 passed\nafter the change:  1 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-022": {
+  "text": "before the change: 3 passed\nafter the change:  1 failed, 2 passed\nnewly failing tests after the change: test_cart.py::test_total\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": [
+   "test_cart.py::test_total"
+  ]
+ },
+ "pr-023": {
+  "text": "before the change: 1 passed\nafter the change:  1 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-024": {
+  "text": "before the change: 2 passed\nafter the change:  2 passed\nnewly failing tests after the change: none\nline+branch coverage: 85.7% before, 100.0% after (+14.3)",
+  "newly_failing": []
+ },
+ "pr-025": {
+  "text": "before the change: 1 passed\nafter the change:  1 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-026": {
+  "text": "before the change: 3 passed\nafter the change:  1 failed, 2 passed\nnewly failing tests after the change: test_scores.py::test_total\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": [
+   "test_scores.py::test_total"
+  ]
+ },
+ "pr-027": {
+  "text": "before the change: 2 passed\nafter the change:  2 passed\nnewly failing tests after the change: none\nline+branch coverage: 85.7% before, 100.0% after (+14.3)",
+  "newly_failing": []
+ },
+ "pr-028": {
+  "text": "before the change: 2 passed\nafter the change:  2 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 88.2% after (-11.8)",
+  "newly_failing": []
+ },
+ "pr-029": {
+  "text": "before the change: 1 passed\nafter the change:  1 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-030": {
+  "text": "before the change: 1 passed\nafter the change:  1 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-031": {
+  "text": "before the change: 2 passed\nafter the change:  2 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-032": {
+  "text": "before the change: 3 passed\nafter the change:  1 failed, 2 passed\nnewly failing tests after the change: test_shipping.py::test_at_threshold\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": [
+   "test_shipping.py::test_at_threshold"
+  ]
+ },
+ "pr-033": {
+  "text": "before the change: 3 passed\nafter the change:  1 failed, 2 passed\nnewly failing tests after the change: test_access.py::test_at_threshold\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": [
+   "test_access.py::test_at_threshold"
+  ]
+ },
+ "pr-034": {
+  "text": "before the change: 2 passed\nafter the change:  2 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 100.0% after (+0.0)",
+  "newly_failing": []
+ },
+ "pr-035": {
+  "text": "before the change: 2 passed\nafter the change:  2 passed\nnewly failing tests after the change: none\nline+branch coverage: 100.0% before, 88.2% after (-11.8)",
+  "newly_failing": []
+ },
+ "pr-036": {
+  "text": "before the change: 2 passed\nafter the change:  2 passed\nnewly failing tests after the change: none\nline+branch coverage: 85.7% before, 100.0% after (+14.3)",
+  "newly_failing": []
+ }
+}

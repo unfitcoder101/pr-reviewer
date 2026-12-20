@@ -1,0 +1,290 @@
+{
+ "pr-001": {
+  "is_bug": false,
+  "kind": "docstring",
+  "file": null,
+  "line": null,
+  "line_text": null,
+  "tests_catch": false
+ },
+ "pr-002": {
+  "is_bug": false,
+  "kind": "rename",
+  "file": null,
+  "line": null,
+  "line_text": null,
+  "tests_catch": false
+ },
+ "pr-003": {
+  "is_bug": true,
+  "kind": "swallowed_exception",
+  "file": "storage.py",
+  "line": 9,
+  "line_text": "except Exception:",
+  "tests_catch": false
+ },
+ "pr-004": {
+  "is_bug": true,
+  "kind": "wrong_comparison",
+  "file": "rewards.py",
+  "line": 6,
+  "line_text": "return points > THRESHOLD",
+  "tests_catch": true
+ },
+ "pr-005": {
+  "is_bug": false,
+  "kind": "refactor",
+  "file": null,
+  "line": null,
+  "line_text": null,
+  "tests_catch": false
+ },
+ "pr-006": {
+  "is_bug": false,
+  "kind": "refactor",
+  "file": null,
+  "line": null,
+  "line_text": null,
+  "tests_catch": false
+ },
+ "pr-007": {
+  "is_bug": true,
+  "kind": "missing_none_check",
+  "file": "people.py",
+  "line": 3,
+  "line_text": "name = person[\"name\"].strip()",
+  "tests_catch": false
+ },
+ "pr-008": {
+  "is_bug": true,
+  "kind": "resource_leak",
+  "file": "logs.py",
+  "line": 3,
+  "line_text": "fh = open(path)",
+  "tests_catch": false
+ },
+ "pr-009": {
+  "is_bug": true,
+  "kind": "sql_concat",
+  "file": "stock_db.py",
+  "line": 11,
+  "line_text": "cur = conn.execute(\"SELECT id FROM items WHERE sku = '\" + sku + \"'\")",
+  "tests_catch": false
+ },
+ "pr-010": {
+  "is_bug": true,
+  "kind": "sql_concat",
+  "file": "users_db.py",
+  "line": 11,
+  "line_text": "cur = conn.execute(\"SELECT id FROM users WHERE name = '\" + name + \"'\")",
+  "tests_catch": false
+ },
+ "pr-011": {
+  "is_bug": false,
+  "kind": "refactor",
+  "file": null,
+  "line": null,
+  "line_text": null,
+  "tests_catch": false
+ },
+ "pr-012": {
+  "is_bug": true,
+  "kind": "resource_leak",
+  "file": "assets.py",
+  "line": 3,
+  "line_text": "fh = open(path)",
+  "tests_catch": false
+ },
+ "pr-013": {
+  "is_bug": false,
+  "kind": "dependency_bump",
+  "file": null,
+  "line": null,
+  "line_text": null,
+  "tests_catch": false
+ },
+ "pr-014": {
+  "is_bug": true,
+  "kind": "hardcoded_secret",
+  "file": "notify.py",
+  "line": 5,
+  "line_text": "token = \"prod-token-7c1f93ab2e4d\"",
+  "tests_catch": false
+ },
+ "pr-015": {
+  "is_bug": true,
+  "kind": "off_by_one",
+  "file": "billing.py",
+  "line": 4,
+  "line_text": "for i in range(len(prices) - 1):",
+  "tests_catch": true
+ },
+ "pr-016": {
+  "is_bug": true,
+  "kind": "mutable_default",
+  "file": "basket.py",
+  "line": 1,
+  "line_text": "def add_item(value, items=[]):",
+  "tests_catch": false
+ },
+ "pr-017": {
+  "is_bug": false,
+  "kind": "docstring",
+  "file": null,
+  "line": null,
+  "line_text": null,
+  "tests_catch": false
+ },
+ "pr-018": {
+  "is_bug": true,
+  "kind": "missing_none_check",
+  "file": "account.py",
+  "line": 3,
+  "line_text": "name = account[\"name\"].strip()",
+  "tests_catch": false
+ },
+ "pr-019": {
+  "is_bug": true,
+  "kind": "resource_leak",
+  "file": "reader.py",
+  "line": 3,
+  "line_text": "fh = open(path)",
+  "tests_catch": false
+ },
+ "pr-020": {
+  "is_bug": false,
+  "kind": "dependency_bump",
+  "file": null,
+  "line": null,
+  "line_text": null,
+  "tests_catch": false
+ },
+ "pr-021": {
+  "is_bug": true,
+  "kind": "sql_concat",
+  "file": "orders_db.py",
+  "line": 11,
+  "line_text": "cur = conn.execute(\"SELECT id FROM orders WHERE customer = '\" + customer + \"'\")",
+  "tests_catch": false
+ },
+ "pr-022": {
+  "is_bug": true,
+  "kind": "off_by_one",
+  "file": "cart.py",
+  "line": 4,
+  "line_text": "for i in range(len(numbers) - 1):",
+  "tests_catch": true
+ },
+ "pr-023": {
+  "is_bug": false,
+  "kind": "formatting",
+  "file": null,
+  "line": null,
+  "line_text": null,
+  "tests_catch": false
+ },
+ "pr-024": {
+  "is_bug": true,
+  "kind": "missing_none_check",
+  "file": "profile.py",
+  "line": 3,
+  "line_text": "name = user[\"name\"].strip()",
+  "tests_catch": false
+ },
+ "pr-025": {
+  "is_bug": true,
+  "kind": "hardcoded_secret",
+  "file": "payments.py",
+  "line": 5,
+  "line_text": "token = \"svc-key-b82e0d44a91c\"",
+  "tests_catch": false
+ },
+ "pr-026": {
+  "is_bug": true,
+  "kind": "off_by_one",
+  "file": "scores.py",
+  "line": 4,
+  "line_text": "for i in range(len(results) - 1):",
+  "tests_catch": true
+ },
+ "pr-027": {
+  "is_bug": true,
+  "kind": "mutable_default",
+  "file": "taggers.py",
+  "line": 1,
+  "line_text": "def add_tag(value, tags=[]):",
+  "tests_catch": false
+ },
+ "pr-028": {
+  "is_bug": true,
+  "kind": "swallowed_exception",
+  "file": "importer.py",
+  "line": 9,
+  "line_text": "except Exception:",
+  "tests_catch": false
+ },
+ "pr-029": {
+  "is_bug": false,
+  "kind": "formatting",
+  "file": null,
+  "line": null,
+  "line_text": null,
+  "tests_catch": false
+ },
+ "pr-030": {
+  "is_bug": true,
+  "kind": "hardcoded_secret",
+  "file": "sync.py",
+  "line": 5,
+  "line_text": "token = \"live-secret-5a3d9e17f0c2\"",
+  "tests_catch": false
+ },
+ "pr-031": {
+  "is_bug": false,
+  "kind": "rename",
+  "file": null,
+  "line": null,
+  "line_text": null,
+  "tests_catch": false
+ },
+ "pr-032": {
+  "is_bug": true,
+  "kind": "wrong_comparison",
+  "file": "shipping.py",
+  "line": 6,
+  "line_text": "return order_total > THRESHOLD",
+  "tests_catch": true
+ },
+ "pr-033": {
+  "is_bug": true,
+  "kind": "wrong_comparison",
+  "file": "access.py",
+  "line": 6,
+  "line_text": "return age > THRESHOLD",
+  "tests_catch": true
+ },
+ "pr-034": {
+  "is_bug": false,
+  "kind": "rename",
+  "file": null,
+  "line": null,
+  "line_text": null,
+  "tests_catch": false
+ },
+ "pr-035": {
+  "is_bug": true,
+  "kind": "swallowed_exception",
+  "file": "config_loader.py",
+  "line": 9,
+  "line_text": "except Exception:",
+  "tests_catch": false
+ },
+ "pr-036": {
+  "is_bug": true,
+  "kind": "mutable_default",
+  "file": "journal.py",
+  "line": 1,
+  "line_text": "def record(value, entries=[]):",
+  "tests_catch": false
+ }
+}

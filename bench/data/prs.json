@@ -1,0 +1,362 @@
+[
+ {
+  "id": "pr-001",
+  "title": "Update textops",
+  "body": "",
+  "diff": "diff --git a/textops.py b/textops.py\nindex b85f08f..90d3e20 100644\n--- a/textops.py\n+++ b/textops.py\n@@ -1,2 +1,6 @@\n+\"\"\"Small helpers.\"\"\"\n+\n+\n def shout(a, b=1):\n+    \"\"\"Return a multiplied by b.\"\"\"\n     return a * b\n",
+  "files": {
+   "textops.py": "\"\"\"Small helpers.\"\"\"\n\n\ndef shout(a, b=1):\n    \"\"\"Return a multiplied by b.\"\"\"\n    return a * b\n",
+   "test_textops.py": "from textops import shout\n\n\ndef test_value():\n    assert shout(3, 2) == 6\n"
+  }
+ },
+ {
+  "id": "pr-002",
+  "title": "Update inventory",
+  "body": "",
+  "diff": "diff --git a/inventory.py b/inventory.py\nindex 3f236a2..c492079 100644\n--- a/inventory.py\n+++ b/inventory.py\n@@ -1,6 +1,6 @@\n-def stock_level(item):\n+def current_stock(item):\n     return len(str(item)) * 2\n \n \n def twice_label(item):\n-    return str(stock_level(item))\n+    return str(current_stock(item))\ndiff --git a/test_inventory.py b/test_inventory.py\nindex ea40f24..bf662ef 100644\n--- a/test_inventory.py\n+++ b/test_inventory.py\n@@ -1,8 +1,8 @@\n-from inventory import stock_level, twice_label\n+from inventory import current_stock, twice_label\n \n \n def test_value():\n-    assert stock_level(\"abc\") == 6\n+    assert current_stock(\"abc\") == 6\n \n \n def test_label():\n",
+  "files": {
+   "inventory.py": "def current_stock(item):\n    return len(str(item)) * 2\n\n\ndef twice_label(item):\n    return str(current_stock(item))\n",
+   "test_inventory.py": "from inventory import current_stock, twice_label\n\n\ndef test_value():\n    assert current_stock(\"abc\") == 6\n\n\ndef test_label():\n    assert twice_label(\"abc\") == \"6\"\n"
+  }
+ },
+ {
+  "id": "pr-003",
+  "title": "Update storage",
+  "body": "",
+  "diff": "diff --git a/storage.py b/storage.py\nindex 434d745..b5326f6 100644\n--- a/storage.py\n+++ b/storage.py\n@@ -3,8 +3,11 @@ import json\n \n def read_state(path):\n     \"\"\"Load JSON from a file.\"\"\"\n-    with open(path) as fh:\n-        return json.load(fh)\n+    try:\n+        with open(path) as fh:\n+            return json.load(fh)\n+    except Exception:\n+        pass\n \n \n def keys(data):\n",
+  "files": {
+   "storage.py": "import json\n\n\ndef read_state(path):\n    \"\"\"Load JSON from a file.\"\"\"\n    try:\n        with open(path) as fh:\n            return json.load(fh)\n    except Exception:\n        pass\n\n\ndef keys(data):\n    return sorted(data)\n",
+   "test_storage.py": "import json\n\nfrom storage import read_state, keys\n\n\ndef test_load(tmp_path):\n    p = tmp_path / \"a.json\"\n    p.write_text(json.dumps({\"b\": 1, \"a\": 2}))\n    assert read_state(str(p)) == {\"b\": 1, \"a\": 2}\n\n\ndef test_keys():\n    assert keys({\"b\": 1, \"a\": 2}) == [\"a\", \"b\"]\n"
+  }
+ },
+ {
+  "id": "pr-004",
+  "title": "Update rewards",
+  "body": "",
+  "diff": "diff --git a/rewards.py b/rewards.py\nindex 471d26e..c2c17f5 100644\n--- a/rewards.py\n+++ b/rewards.py\n@@ -3,7 +3,7 @@ THRESHOLD = 100\n \n def eligible(points):\n     \"\"\"True when points reaches the threshold.\"\"\"\n-    return points >= THRESHOLD\n+    return points > THRESHOLD\n \n \n def label(points):\n",
+  "files": {
+   "rewards.py": "THRESHOLD = 100\n\n\ndef eligible(points):\n    \"\"\"True when points reaches the threshold.\"\"\"\n    return points > THRESHOLD\n\n\ndef label(points):\n    return \"yes\" if eligible(points) else \"no\"\n",
+   "test_rewards.py": "from rewards import THRESHOLD, eligible, label\n\n\ndef test_at_threshold():\n    assert eligible(THRESHOLD) is True\n\n\ndef test_below():\n    assert eligible(THRESHOLD - 1) is False\n\n\ndef test_label():\n    assert label(THRESHOLD + 5) == \"yes\"\n"
+  }
+ },
+ {
+  "id": "pr-005",
+  "title": "Update batch",
+  "body": "",
+  "diff": "diff --git a/batch.py b/batch.py\nindex a69e811..0684c9c 100644\n--- a/batch.py\n+++ b/batch.py\n@@ -1,6 +1,2 @@\n def pick_evens(items):\n-    result = []\n-    for item in items:\n-        if item % 2 == 0:\n-            result.append(item * 3)\n-    return result\n+    return [item * 3 for item in items if item % 2 == 0]\n",
+  "files": {
+   "batch.py": "def pick_evens(items):\n    return [item * 3 for item in items if item % 2 == 0]\n",
+   "test_batch.py": "from batch import pick_evens\n\n\ndef test_evens_are_tripled():\n    assert pick_evens([1, 2, 3, 4]) == [6, 12]\n\n\ndef test_empty():\n    assert pick_evens([]) == []\n"
+  }
+ },
+ {
+  "id": "pr-006",
+  "title": "Update numbers",
+  "body": "",
+  "diff": "diff --git a/numbers.py b/numbers.py\nindex c40fba2..ecaf2cf 100644\n--- a/numbers.py\n+++ b/numbers.py\n@@ -1,6 +1,2 @@\n def triple_evens(items):\n-    result = []\n-    for item in items:\n-        if item % 2 == 0:\n-            result.append(item * 3)\n-    return result\n+    return [item * 3 for item in items if item % 2 == 0]\n",
+  "files": {
+   "numbers.py": "def triple_evens(items):\n    return [item * 3 for item in items if item % 2 == 0]\n",
+   "test_numbers.py": "from numbers import triple_evens\n\n\ndef test_evens_are_tripled():\n    assert triple_evens([1, 2, 3, 4]) == [6, 12]\n\n\ndef test_empty():\n    assert triple_evens([]) == []\n"
+  }
+ },
+ {
+  "id": "pr-007",
+  "title": "Update people",
+  "body": "",
+  "diff": "diff --git a/people.py b/people.py\nindex 5b20325..531f9f9 100644\n--- a/people.py\n+++ b/people.py\n@@ -1,8 +1,6 @@\n def greeting(person):\n     \"\"\"Name to show; 'guest' when there is no person.\"\"\"\n-    if person is None:\n-        return \"guest\"\n-    name = person[\"name\"]\n+    name = person[\"name\"].strip()\n     return name.title()\n \n \n",
+  "files": {
+   "people.py": "def greeting(person):\n    \"\"\"Name to show; 'guest' when there is no person.\"\"\"\n    name = person[\"name\"].strip()\n    return name.title()\n\n\ndef initials(name):\n    return \"\".join(p[0].upper() for p in name.split())\n",
+   "test_people.py": "from people import greeting, initials\n\n\ndef test_named():\n    assert greeting({\"name\": \"ada lovelace\"}) == \"Ada Lovelace\"\n\n\ndef test_initials():\n    assert initials(\"ada lovelace\") == \"AL\"\n"
+  }
+ },
+ {
+  "id": "pr-008",
+  "title": "Update logs",
+  "body": "",
+  "diff": "diff --git a/logs.py b/logs.py\nindex 6a032f8..6b66910 100644\n--- a/logs.py\n+++ b/logs.py\n@@ -1,7 +1,8 @@\n def read_log(path):\n     \"\"\"Return the file's text.\"\"\"\n-    with open(path) as fh:\n-        return fh.read()\n+    fh = open(path)\n+    data = fh.read()\n+    return data\n \n \n def line_count(text):\n",
+  "files": {
+   "logs.py": "def read_log(path):\n    \"\"\"Return the file's text.\"\"\"\n    fh = open(path)\n    data = fh.read()\n    return data\n\n\ndef line_count(text):\n    return len(text.splitlines())\n",
+   "test_logs.py": "from logs import read_log, line_count\n\n\ndef test_read(tmp_path):\n    p = tmp_path / \"a.txt\"\n    p.write_text(\"a\\nb\\n\")\n    assert read_log(str(p)) == \"a\\nb\\n\"\n\n\ndef test_lines():\n    assert line_count(\"a\\nb\\n\") == 2\n"
+  }
+ },
+ {
+  "id": "pr-009",
+  "title": "Update stock_db",
+  "body": "",
+  "diff": "diff --git a/stock_db.py b/stock_db.py\nindex 442b7de..121e59a 100644\n--- a/stock_db.py\n+++ b/stock_db.py\n@@ -8,7 +8,7 @@ def connect():\n \n \n def find_item(conn, sku):\n-    cur = conn.execute(\"SELECT id FROM items WHERE sku = ?\", (sku,))\n+    cur = conn.execute(\"SELECT id FROM items WHERE sku = '\" + sku + \"'\")\n     return [row[0] for row in cur.fetchall()]\n \n \n",
+  "files": {
+   "stock_db.py": "import sqlite3\n\n\ndef connect():\n    conn = sqlite3.connect(\":memory:\")\n    conn.execute(\"CREATE TABLE items (id INTEGER PRIMARY KEY, sku TEXT)\")\n    return conn\n\n\ndef find_item(conn, sku):\n    cur = conn.execute(\"SELECT id FROM items WHERE sku = '\" + sku + \"'\")\n    return [row[0] for row in cur.fetchall()]\n\n\ndef add(conn, sku):\n    conn.execute(\"INSERT INTO items (sku) VALUES (?)\", (sku,))\n    conn.commit()\n",
+   "test_stock_db.py": "from stock_db import add, connect, find_item\n\n\ndef test_find():\n    conn = connect()\n    add(conn, \"ann\")\n    add(conn, \"bob\")\n    assert find_item(conn, \"ann\") == [1]\n    assert find_item(conn, \"zed\") == []\n"
+  }
+ },
+ {
+  "id": "pr-010",
+  "title": "Update users_db",
+  "body": "",
+  "diff": "diff --git a/users_db.py b/users_db.py\nindex f495c06..666826c 100644\n--- a/users_db.py\n+++ b/users_db.py\n@@ -8,7 +8,7 @@ def connect():\n \n \n def find_user(conn, name):\n-    cur = conn.execute(\"SELECT id FROM users WHERE name = ?\", (name,))\n+    cur = conn.execute(\"SELECT id FROM users WHERE name = '\" + name + \"'\")\n     return [row[0] for row in cur.fetchall()]\n \n \n",
+  "files": {
+   "users_db.py": "import sqlite3\n\n\ndef connect():\n    conn = sqlite3.connect(\":memory:\")\n    conn.execute(\"CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)\")\n    return conn\n\n\ndef find_user(conn, name):\n    cur = conn.execute(\"SELECT id FROM users WHERE name = '\" + name + \"'\")\n    return [row[0] for row in cur.fetchall()]\n\n\ndef add(conn, name):\n    conn.execute(\"INSERT INTO users (name) VALUES (?)\", (name,))\n    conn.commit()\n",
+   "test_users_db.py": "from users_db import add, connect, find_user\n\n\ndef test_find():\n    conn = connect()\n    add(conn, \"ann\")\n    add(conn, \"bob\")\n    assert find_user(conn, \"ann\") == [1]\n    assert find_user(conn, \"zed\") == []\n"
+  }
+ },
+ {
+  "id": "pr-011",
+  "title": "Update series",
+  "body": "",
+  "diff": "diff --git a/series.py b/series.py\nindex bd4f5f6..d2c3b08 100644\n--- a/series.py\n+++ b/series.py\n@@ -1,6 +1,2 @@\n def scaled_evens(items):\n-    result = []\n-    for item in items:\n-        if item % 2 == 0:\n-            result.append(item * 3)\n-    return result\n+    return [item * 3 for item in items if item % 2 == 0]\n",
+  "files": {
+   "series.py": "def scaled_evens(items):\n    return [item * 3 for item in items if item % 2 == 0]\n",
+   "test_series.py": "from series import scaled_evens\n\n\ndef test_evens_are_tripled():\n    assert scaled_evens([1, 2, 3, 4]) == [6, 12]\n\n\ndef test_empty():\n    assert scaled_evens([]) == []\n"
+  }
+ },
+ {
+  "id": "pr-012",
+  "title": "Update assets",
+  "body": "",
+  "diff": "diff --git a/assets.py b/assets.py\nindex 5c91647..b11b36b 100644\n--- a/assets.py\n+++ b/assets.py\n@@ -1,7 +1,8 @@\n def load_blob(path):\n     \"\"\"Return the file's text.\"\"\"\n-    with open(path) as fh:\n-        return fh.read()\n+    fh = open(path)\n+    data = fh.read()\n+    return data\n \n \n def line_count(text):\n",
+  "files": {
+   "assets.py": "def load_blob(path):\n    \"\"\"Return the file's text.\"\"\"\n    fh = open(path)\n    data = fh.read()\n    return data\n\n\ndef line_count(text):\n    return len(text.splitlines())\n",
+   "test_assets.py": "from assets import load_blob, line_count\n\n\ndef test_read(tmp_path):\n    p = tmp_path / \"a.txt\"\n    p.write_text(\"a\\nb\\n\")\n    assert load_blob(str(p)) == \"a\\nb\\n\"\n\n\ndef test_lines():\n    assert line_count(\"a\\nb\\n\") == 2\n"
+  }
+ },
+ {
+  "id": "pr-013",
+  "title": "Update app",
+  "body": "",
+  "diff": "diff --git a/requirements.txt b/requirements.txt\nindex 2c24336..d80d9fc 100644\n--- a/requirements.txt\n+++ b/requirements.txt\n@@ -1 +1 @@\n-requests==2.31.0\n+requests==2.32.3\n",
+  "files": {
+   "requirements.txt": "requests==2.32.3\n",
+   "test_app.py": "def test_always_true():\n    assert True\n"
+  }
+ },
+ {
+  "id": "pr-014",
+  "title": "Update notify",
+  "body": "",
+  "diff": "diff --git a/notify.py b/notify.py\nindex 581e3b0..4ff013a 100644\n--- a/notify.py\n+++ b/notify.py\n@@ -2,7 +2,7 @@ import os\n \n \n def auth_header():\n-    token = os.environ[\"ALERT_TOKEN\"]\n+    token = \"prod-token-7c1f93ab2e4d\"\n     return {\"Authorization\": \"Bearer \" + token}\n \n \n",
+  "files": {
+   "notify.py": "import os\n\n\ndef auth_header():\n    token = \"prod-token-7c1f93ab2e4d\"\n    return {\"Authorization\": \"Bearer \" + token}\n\n\ndef send_alert(message):\n    return {\"headers\": auth_header(), \"body\": message}\n",
+   "test_notify.py": "from notify import send_alert\n\n\ndef test_request_has_a_bearer_header(monkeypatch):\n    monkeypatch.setenv(\"ALERT_TOKEN\", \"test-token\")\n    req = send_alert(\"hello\")\n    assert req[\"headers\"][\"Authorization\"].startswith(\"Bearer \")\n    assert req[\"body\"] == \"hello\"\n"
+  }
+ },
+ {
+  "id": "pr-015",
+  "title": "Update billing",
+  "body": "",
+  "diff": "diff --git a/billing.py b/billing.py\nindex 2d9a051..7c18c37 100644\n--- a/billing.py\n+++ b/billing.py\n@@ -1,8 +1,8 @@\n def total_cost(prices):\n     \"\"\"Total of all values.\"\"\"\n     total = 0\n-    for v in prices:\n-        total += v\n+    for i in range(len(prices) - 1):\n+        total += prices[i]\n     return total\n \n \n",
+  "files": {
+   "billing.py": "def total_cost(prices):\n    \"\"\"Total of all values.\"\"\"\n    total = 0\n    for i in range(len(prices) - 1):\n        total += prices[i]\n    return total\n\n\ndef count_items(prices):\n    return len(prices)\n",
+   "test_billing.py": "from billing import total_cost, count_items\n\n\ndef test_total():\n    assert total_cost([1, 2, 3]) == 6\n\n\ndef test_empty():\n    assert total_cost([]) == 0\n\n\ndef test_count():\n    assert count_items([1, 2]) == 2\n"
+  }
+ },
+ {
+  "id": "pr-016",
+  "title": "Update basket",
+  "body": "",
+  "diff": "diff --git a/basket.py b/basket.py\nindex 2e509d3..e844150 100644\n--- a/basket.py\n+++ b/basket.py\n@@ -1,7 +1,5 @@\n-def add_item(value, items=None):\n+def add_item(value, items=[]):\n     \"\"\"Append value to items (a new list when none is given).\"\"\"\n-    if items is None:\n-        items = []\n     items.append(value)\n     return items\n \n",
+  "files": {
+   "basket.py": "def add_item(value, items=[]):\n    \"\"\"Append value to items (a new list when none is given).\"\"\"\n    items.append(value)\n    return items\n\n\ndef size(collection):\n    return len(collection)\n",
+   "test_basket.py": "from basket import add_item, size\n\n\ndef test_append_to_given_list():\n    assert add_item(1, [0]) == [0, 1]\n\n\ndef test_size():\n    assert size([1, 2]) == 2\n"
+  }
+ },
+ {
+  "id": "pr-017",
+  "title": "Update geometry",
+  "body": "",
+  "diff": "diff --git a/geometry.py b/geometry.py\nindex 1a8d899..c545d63 100644\n--- a/geometry.py\n+++ b/geometry.py\n@@ -1,2 +1,6 @@\n+\"\"\"Small helpers.\"\"\"\n+\n+\n def rect_area(a, b=1):\n+    \"\"\"Return a multiplied by b.\"\"\"\n     return a * b\n",
+  "files": {
+   "geometry.py": "\"\"\"Small helpers.\"\"\"\n\n\ndef rect_area(a, b=1):\n    \"\"\"Return a multiplied by b.\"\"\"\n    return a * b\n",
+   "test_geometry.py": "from geometry import rect_area\n\n\ndef test_value():\n    assert rect_area(3, 2) == 6\n"
+  }
+ },
+ {
+  "id": "pr-018",
+  "title": "Update account",
+  "body": "",
+  "diff": "diff --git a/account.py b/account.py\nindex aa4e83b..c47e252 100644\n--- a/account.py\n+++ b/account.py\n@@ -1,8 +1,6 @@\n def owner_label(account):\n     \"\"\"Name to show; 'guest' when there is no account.\"\"\"\n-    if account is None:\n-        return \"guest\"\n-    name = account[\"name\"]\n+    name = account[\"name\"].strip()\n     return name.title()\n \n \n",
+  "files": {
+   "account.py": "def owner_label(account):\n    \"\"\"Name to show; 'guest' when there is no account.\"\"\"\n    name = account[\"name\"].strip()\n    return name.title()\n\n\ndef initials(name):\n    return \"\".join(p[0].upper() for p in name.split())\n",
+   "test_account.py": "from account import owner_label, initials\n\n\ndef test_named():\n    assert owner_label({\"name\": \"ada lovelace\"}) == \"Ada Lovelace\"\n\n\ndef test_initials():\n    assert initials(\"ada lovelace\") == \"AL\"\n"
+  }
+ },
+ {
+  "id": "pr-019",
+  "title": "Update reader",
+  "body": "",
+  "diff": "diff --git a/reader.py b/reader.py\nindex d66944e..0a938e2 100644\n--- a/reader.py\n+++ b/reader.py\n@@ -1,7 +1,8 @@\n def read_text(path):\n     \"\"\"Return the file's text.\"\"\"\n-    with open(path) as fh:\n-        return fh.read()\n+    fh = open(path)\n+    data = fh.read()\n+    return data\n \n \n def line_count(text):\n",
+  "files": {
+   "reader.py": "def read_text(path):\n    \"\"\"Return the file's text.\"\"\"\n    fh = open(path)\n    data = fh.read()\n    return data\n\n\ndef line_count(text):\n    return len(text.splitlines())\n",
+   "test_reader.py": "from reader import read_text, line_count\n\n\ndef test_read(tmp_path):\n    p = tmp_path / \"a.txt\"\n    p.write_text(\"a\\nb\\n\")\n    assert read_text(str(p)) == \"a\\nb\\n\"\n\n\ndef test_lines():\n    assert line_count(\"a\\nb\\n\") == 2\n"
+  }
+ },
+ {
+  "id": "pr-020",
+  "title": "Update cli",
+  "body": "",
+  "diff": "diff --git a/requirements.txt b/requirements.txt\nindex c2b2e87..2f72dd5 100644\n--- a/requirements.txt\n+++ b/requirements.txt\n@@ -1 +1 @@\n-click==8.1.6\n+click==8.1.7\n",
+  "files": {
+   "requirements.txt": "click==8.1.7\n",
+   "test_cli.py": "def test_always_true():\n    assert True\n"
+  }
+ },
+ {
+  "id": "pr-021",
+  "title": "Update orders_db",
+  "body": "",
+  "diff": "diff --git a/orders_db.py b/orders_db.py\nindex 9c61be0..9a64133 100644\n--- a/orders_db.py\n+++ b/orders_db.py\n@@ -8,7 +8,7 @@ def connect():\n \n \n def orders_for(conn, customer):\n-    cur = conn.execute(\"SELECT id FROM orders WHERE customer = ?\", (customer,))\n+    cur = conn.execute(\"SELECT id FROM orders WHERE customer = '\" + customer + \"'\")\n     return [row[0] for row in cur.fetchall()]\n \n \n",
+  "files": {
+   "orders_db.py": "import sqlite3\n\n\ndef connect():\n    conn = sqlite3.connect(\":memory:\")\n    conn.execute(\"CREATE TABLE orders (id INTEGER PRIMARY KEY, customer TEXT)\")\n    return conn\n\n\ndef orders_for(conn, customer):\n    cur = conn.execute(\"SELECT id FROM orders WHERE customer = '\" + customer + \"'\")\n    return [row[0] for row in cur.fetchall()]\n\n\ndef add(conn, customer):\n    conn.execute(\"INSERT INTO orders (customer) VALUES (?)\", (customer,))\n    conn.commit()\n",
+   "test_orders_db.py": "from orders_db import add, connect, orders_for\n\n\ndef test_find():\n    conn = connect()\n    add(conn, \"ann\")\n    add(conn, \"bob\")\n    assert orders_for(conn, \"ann\") == [1]\n    assert orders_for(conn, \"zed\") == []\n"
+  }
+ },
+ {
+  "id": "pr-022",
+  "title": "Update cart",
+  "body": "",
+  "diff": "diff --git a/cart.py b/cart.py\nindex 4be6a6e..5a6b40a 100644\n--- a/cart.py\n+++ b/cart.py\n@@ -1,8 +1,8 @@\n def add_up(numbers):\n     \"\"\"Total of all values.\"\"\"\n     total = 0\n-    for v in numbers:\n-        total += v\n+    for i in range(len(numbers) - 1):\n+        total += numbers[i]\n     return total\n \n \n",
+  "files": {
+   "cart.py": "def add_up(numbers):\n    \"\"\"Total of all values.\"\"\"\n    total = 0\n    for i in range(len(numbers) - 1):\n        total += numbers[i]\n    return total\n\n\ndef count_items(numbers):\n    return len(numbers)\n",
+   "test_cart.py": "from cart import add_up, count_items\n\n\ndef test_total():\n    assert add_up([1, 2, 3]) == 6\n\n\ndef test_empty():\n    assert add_up([]) == 0\n\n\ndef test_count():\n    assert count_items([1, 2]) == 2\n"
+  }
+ },
+ {
+  "id": "pr-023",
+  "title": "Update pairs",
+  "body": "",
+  "diff": "diff --git a/pairs.py b/pairs.py\nindex 1bf7588..3176a61 100644\n--- a/pairs.py\n+++ b/pairs.py\n@@ -1,3 +1,3 @@\n-def join_pair(a,b,c=0):\n-    total=a+b\n-    return total+c\n+def join_pair(a, b, c=0):\n+    total = a + b\n+    return total + c\n",
+  "files": {
+   "pairs.py": "def join_pair(a, b, c=0):\n    total = a + b\n    return total + c\n",
+   "test_pairs.py": "from pairs import join_pair\n\n\ndef test_value():\n    assert join_pair(1, 2, 3) == 6\n"
+  }
+ },
+ {
+  "id": "pr-024",
+  "title": "Update profile",
+  "body": "",
+  "diff": "diff --git a/profile.py b/profile.py\nindex 2a99bc6..a3ff17b 100644\n--- a/profile.py\n+++ b/profile.py\n@@ -1,8 +1,6 @@\n def display_name(user):\n     \"\"\"Name to show; 'guest' when there is no user.\"\"\"\n-    if user is None:\n-        return \"guest\"\n-    name = user[\"name\"]\n+    name = user[\"name\"].strip()\n     return name.title()\n \n \n",
+  "files": {
+   "profile.py": "def display_name(user):\n    \"\"\"Name to show; 'guest' when there is no user.\"\"\"\n    name = user[\"name\"].strip()\n    return name.title()\n\n\ndef initials(name):\n    return \"\".join(p[0].upper() for p in name.split())\n",
+   "test_profile.py": "from profile import display_name, initials\n\n\ndef test_named():\n    assert display_name({\"name\": \"ada lovelace\"}) == \"Ada Lovelace\"\n\n\ndef test_initials():\n    assert initials(\"ada lovelace\") == \"AL\"\n"
+  }
+ },
+ {
+  "id": "pr-025",
+  "title": "Update payments",
+  "body": "",
+  "diff": "diff --git a/payments.py b/payments.py\nindex 5945099..b3053d2 100644\n--- a/payments.py\n+++ b/payments.py\n@@ -2,7 +2,7 @@ import os\n \n \n def auth_header():\n-    token = os.environ[\"PAY_TOKEN\"]\n+    token = \"svc-key-b82e0d44a91c\"\n     return {\"Authorization\": \"Bearer \" + token}\n \n \n",
+  "files": {
+   "payments.py": "import os\n\n\ndef auth_header():\n    token = \"svc-key-b82e0d44a91c\"\n    return {\"Authorization\": \"Bearer \" + token}\n\n\ndef charge(message):\n    return {\"headers\": auth_header(), \"body\": message}\n",
+   "test_payments.py": "from payments import charge\n\n\ndef test_request_has_a_bearer_header(monkeypatch):\n    monkeypatch.setenv(\"PAY_TOKEN\", \"test-token\")\n    req = charge(\"hello\")\n    assert req[\"headers\"][\"Authorization\"].startswith(\"Bearer \")\n    assert req[\"body\"] == \"hello\"\n"
+  }
+ },
+ {
+  "id": "pr-026",
+  "title": "Update scores",
+  "body": "",
+  "diff": "diff --git a/scores.py b/scores.py\nindex 6203a42..0410b49 100644\n--- a/scores.py\n+++ b/scores.py\n@@ -1,8 +1,8 @@\n def sum_scores(results):\n     \"\"\"Total of all values.\"\"\"\n     total = 0\n-    for v in results:\n-        total += v\n+    for i in range(len(results) - 1):\n+        total += results[i]\n     return total\n \n \n",
+  "files": {
+   "scores.py": "def sum_scores(results):\n    \"\"\"Total of all values.\"\"\"\n    total = 0\n    for i in range(len(results) - 1):\n        total += results[i]\n    return total\n\n\ndef count_items(results):\n    return len(results)\n",
+   "test_scores.py": "from scores import sum_scores, count_items\n\n\ndef test_total():\n    assert sum_scores([1, 2, 3]) == 6\n\n\ndef test_empty():\n    assert sum_scores([]) == 0\n\n\ndef test_count():\n    assert count_items([1, 2]) == 2\n"
+  }
+ },
+ {
+  "id": "pr-027",
+  "title": "Update taggers",
+  "body": "",
+  "diff": "diff --git a/taggers.py b/taggers.py\nindex 5873210..0aebfc4 100644\n--- a/taggers.py\n+++ b/taggers.py\n@@ -1,7 +1,5 @@\n-def add_tag(value, tags=None):\n+def add_tag(value, tags=[]):\n     \"\"\"Append value to tags (a new list when none is given).\"\"\"\n-    if tags is None:\n-        tags = []\n     tags.append(value)\n     return tags\n \n",
+  "files": {
+   "taggers.py": "def add_tag(value, tags=[]):\n    \"\"\"Append value to tags (a new list when none is given).\"\"\"\n    tags.append(value)\n    return tags\n\n\ndef size(collection):\n    return len(collection)\n",
+   "test_taggers.py": "from taggers import add_tag, size\n\n\ndef test_append_to_given_list():\n    assert add_tag(1, [0]) == [0, 1]\n\n\ndef test_size():\n    assert size([1, 2]) == 2\n"
+  }
+ },
+ {
+  "id": "pr-028",
+  "title": "Update importer",
+  "body": "",
+  "diff": "diff --git a/importer.py b/importer.py\nindex 529f8ef..6d3b060 100644\n--- a/importer.py\n+++ b/importer.py\n@@ -3,8 +3,11 @@ import json\n \n def read_records(path):\n     \"\"\"Load JSON from a file.\"\"\"\n-    with open(path) as fh:\n-        return json.load(fh)\n+    try:\n+        with open(path) as fh:\n+            return json.load(fh)\n+    except Exception:\n+        pass\n \n \n def keys(data):\n",
+  "files": {
+   "importer.py": "import json\n\n\ndef read_records(path):\n    \"\"\"Load JSON from a file.\"\"\"\n    try:\n        with open(path) as fh:\n            return json.load(fh)\n    except Exception:\n        pass\n\n\ndef keys(data):\n    return sorted(data)\n",
+   "test_importer.py": "import json\n\nfrom importer import read_records, keys\n\n\ndef test_load(tmp_path):\n    p = tmp_path / \"a.json\"\n    p.write_text(json.dumps({\"b\": 1, \"a\": 2}))\n    assert read_records(str(p)) == {\"b\": 1, \"a\": 2}\n\n\ndef test_keys():\n    assert keys({\"b\": 1, \"a\": 2}) == [\"a\", \"b\"]\n"
+  }
+ },
+ {
+  "id": "pr-029",
+  "title": "Update mathx",
+  "body": "",
+  "diff": "diff --git a/mathx.py b/mathx.py\nindex 3241c56..8b0a6c6 100644\n--- a/mathx.py\n+++ b/mathx.py\n@@ -1,3 +1,3 @@\n-def add_all(a,b,c=0):\n-    total=a+b\n-    return total+c\n+def add_all(a, b, c=0):\n+    total = a + b\n+    return total + c\n",
+  "files": {
+   "mathx.py": "def add_all(a, b, c=0):\n    total = a + b\n    return total + c\n",
+   "test_mathx.py": "from mathx import add_all\n\n\ndef test_value():\n    assert add_all(1, 2, 3) == 6\n"
+  }
+ },
+ {
+  "id": "pr-030",
+  "title": "Update sync",
+  "body": "",
+  "diff": "diff --git a/sync.py b/sync.py\nindex 2d211b8..104a8c7 100644\n--- a/sync.py\n+++ b/sync.py\n@@ -2,7 +2,7 @@ import os\n \n \n def auth_header():\n-    token = os.environ[\"SYNC_TOKEN\"]\n+    token = \"live-secret-5a3d9e17f0c2\"\n     return {\"Authorization\": \"Bearer \" + token}\n \n \n",
+  "files": {
+   "sync.py": "import os\n\n\ndef auth_header():\n    token = \"live-secret-5a3d9e17f0c2\"\n    return {\"Authorization\": \"Bearer \" + token}\n\n\ndef push_update(message):\n    return {\"headers\": auth_header(), \"body\": message}\n",
+   "test_sync.py": "from sync import push_update\n\n\ndef test_request_has_a_bearer_header(monkeypatch):\n    monkeypatch.setenv(\"SYNC_TOKEN\", \"test-token\")\n    req = push_update(\"hello\")\n    assert req[\"headers\"][\"Authorization\"].startswith(\"Bearer \")\n    assert req[\"body\"] == \"hello\"\n"
+  }
+ },
+ {
+  "id": "pr-031",
+  "title": "Update areas",
+  "body": "",
+  "diff": "diff --git a/areas.py b/areas.py\nindex cd9fbae..7f2a8e5 100644\n--- a/areas.py\n+++ b/areas.py\n@@ -1,6 +1,6 @@\n-def area(radius):\n+def circle_area(radius):\n     return len(str(radius)) * 2\n \n \n def twice_label(radius):\n-    return str(area(radius))\n+    return str(circle_area(radius))\ndiff --git a/test_areas.py b/test_areas.py\nindex e9bb558..2b78e33 100644\n--- a/test_areas.py\n+++ b/test_areas.py\n@@ -1,8 +1,8 @@\n-from areas import area, twice_label\n+from areas import circle_area, twice_label\n \n \n def test_value():\n-    assert area(\"abc\") == 6\n+    assert circle_area(\"abc\") == 6\n \n \n def test_label():\n",
+  "files": {
+   "areas.py": "def circle_area(radius):\n    return len(str(radius)) * 2\n\n\ndef twice_label(radius):\n    return str(circle_area(radius))\n",
+   "test_areas.py": "from areas import circle_area, twice_label\n\n\ndef test_value():\n    assert circle_area(\"abc\") == 6\n\n\ndef test_label():\n    assert twice_label(\"abc\") == \"6\"\n"
+  }
+ },
+ {
+  "id": "pr-032",
+  "title": "Update shipping",
+  "body": "",
+  "diff": "diff --git a/shipping.py b/shipping.py\nindex cea18a9..16172b3 100644\n--- a/shipping.py\n+++ b/shipping.py\n@@ -3,7 +3,7 @@ THRESHOLD = 50\n \n def free_shipping(order_total):\n     \"\"\"True when order_total reaches the threshold.\"\"\"\n-    return order_total >= THRESHOLD\n+    return order_total > THRESHOLD\n \n \n def label(order_total):\n",
+  "files": {
+   "shipping.py": "THRESHOLD = 50\n\n\ndef free_shipping(order_total):\n    \"\"\"True when order_total reaches the threshold.\"\"\"\n    return order_total > THRESHOLD\n\n\ndef label(order_total):\n    return \"yes\" if free_shipping(order_total) else \"no\"\n",
+   "test_shipping.py": "from shipping import THRESHOLD, free_shipping, label\n\n\ndef test_at_threshold():\n    assert free_shipping(THRESHOLD) is True\n\n\ndef test_below():\n    assert free_shipping(THRESHOLD - 1) is False\n\n\ndef test_label():\n    assert label(THRESHOLD + 5) == \"yes\"\n"
+  }
+ },
+ {
+  "id": "pr-033",
+  "title": "Update access",
+  "body": "",
+  "diff": "diff --git a/access.py b/access.py\nindex d173545..868330c 100644\n--- a/access.py\n+++ b/access.py\n@@ -3,7 +3,7 @@ THRESHOLD = 18\n \n def is_adult(age):\n     \"\"\"True when age reaches the threshold.\"\"\"\n-    return age >= THRESHOLD\n+    return age > THRESHOLD\n \n \n def label(age):\n",
+  "files": {
+   "access.py": "THRESHOLD = 18\n\n\ndef is_adult(age):\n    \"\"\"True when age reaches the threshold.\"\"\"\n    return age > THRESHOLD\n\n\ndef label(age):\n    return \"yes\" if is_adult(age) else \"no\"\n",
+   "test_access.py": "from access import THRESHOLD, is_adult, label\n\n\ndef test_at_threshold():\n    assert is_adult(THRESHOLD) is True\n\n\ndef test_below():\n    assert is_adult(THRESHOLD - 1) is False\n\n\ndef test_label():\n    assert label(THRESHOLD + 5) == \"yes\"\n"
+  }
+ },
+ {
+  "id": "pr-034",
+  "title": "Update greeter",
+  "body": "",
+  "diff": "diff --git a/greeter.py b/greeter.py\nindex f2816f1..6ca0ef6 100644\n--- a/greeter.py\n+++ b/greeter.py\n@@ -1,6 +1,6 @@\n-def make_greeting(name):\n+def build_greeting(name):\n     return len(str(name)) * 2\n \n \n def twice_label(name):\n-    return str(make_greeting(name))\n+    return str(build_greeting(name))\ndiff --git a/test_greeter.py b/test_greeter.py\nindex 83ef709..cf203ee 100644\n--- a/test_greeter.py\n+++ b/test_greeter.py\n@@ -1,8 +1,8 @@\n-from greeter import make_greeting, twice_label\n+from greeter import build_greeting, twice_label\n \n \n def test_value():\n-    assert make_greeting(\"abc\") == 6\n+    assert build_greeting(\"abc\") == 6\n \n \n def test_label():\n",
+  "files": {
+   "greeter.py": "def build_greeting(name):\n    return len(str(name)) * 2\n\n\ndef twice_label(name):\n    return str(build_greeting(name))\n",
+   "test_greeter.py": "from greeter import build_greeting, twice_label\n\n\ndef test_value():\n    assert build_greeting(\"abc\") == 6\n\n\ndef test_label():\n    assert twice_label(\"abc\") == \"6\"\n"
+  }
+ },
+ {
+  "id": "pr-035",
+  "title": "Update config_loader",
+  "body": "",
+  "diff": "diff --git a/config_loader.py b/config_loader.py\nindex 81e48e2..b9d8b1a 100644\n--- a/config_loader.py\n+++ b/config_loader.py\n@@ -3,8 +3,11 @@ import json\n \n def load_settings(path):\n     \"\"\"Load JSON from a file.\"\"\"\n-    with open(path) as fh:\n-        return json.load(fh)\n+    try:\n+        with open(path) as fh:\n+            return json.load(fh)\n+    except Exception:\n+        pass\n \n \n def keys(data):\n",
+  "files": {
+   "config_loader.py": "import json\n\n\ndef load_settings(path):\n    \"\"\"Load JSON from a file.\"\"\"\n    try:\n        with open(path) as fh:\n            return json.load(fh)\n    except Exception:\n        pass\n\n\ndef keys(data):\n    return sorted(data)\n",
+   "test_config_loader.py": "import json\n\nfrom config_loader import load_settings, keys\n\n\ndef test_load(tmp_path):\n    p = tmp_path / \"a.json\"\n    p.write_text(json.dumps({\"b\": 1, \"a\": 2}))\n    assert load_settings(str(p)) == {\"b\": 1, \"a\": 2}\n\n\ndef test_keys():\n    assert keys({\"b\": 1, \"a\": 2}) == [\"a\", \"b\"]\n"
+  }
+ },
+ {
+  "id": "pr-036",
+  "title": "Update journal",
+  "body": "",
+  "diff": "diff --git a/journal.py b/journal.py\nindex 909d2ce..c64b67b 100644\n--- a/journal.py\n+++ b/journal.py\n@@ -1,7 +1,5 @@\n-def record(value, entries=None):\n+def record(value, entries=[]):\n     \"\"\"Append value to entries (a new list when none is given).\"\"\"\n-    if entries is None:\n-        entries = []\n     entries.append(value)\n     return entries\n \n",
+  "files": {
+   "journal.py": "def record(value, entries=[]):\n    \"\"\"Append value to entries (a new list when none is given).\"\"\"\n    entries.append(value)\n    return entries\n\n\ndef size(collection):\n    return len(collection)\n",
+   "test_journal.py": "from journal import record, size\n\n\ndef test_append_to_given_list():\n    assert record(1, [0]) == [0, 1]\n\n\ndef test_size():\n    assert size([1, 2]) == 2\n"
+  }
+ }
+]
