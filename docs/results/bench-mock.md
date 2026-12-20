@@ -2,7 +2,7 @@
 
 - label: **simulated, mock reviewer**
 - command: `python -m bench.run --mode mock --seeds 5 --record bench/cassettes/mock-s5.jsonl --out docs/results/bench-mock`
-- date: 2026-12-21 03:27:09  git: 7d89ec2
+- date: 2026-12-21 03:27:39  git: 74cddba
 - PRs: 36 (24 with a seeded bug, 12 clean), seeds per PR: 5, bootstrap resamples: 2000 (resampling whole PRs; 95% intervals in brackets)
 
 Assumed behaviour of the mock reviewer (these are inputs, not findings): `{"p_detect": 0.75, "p_detect_with_failing_tests": 0.95, "p_medium_detect": 0.15, "p_misnumber": 0.08, "p_hallucination": 0.35, "p_nitpick": 0.5, "p_false_high": 0.08, "p_duplicate": 0.3, "p_bad_json": 0.04}`
@@ -11,19 +11,19 @@ Price config for cost (placeholder, not a quote): `{"input_per_mtok": 3.0, "outp
 
 | configuration | bug found | verdict accuracy | comments per clean PR | precision of comments | clean PRs blocked | est. cost per PR (USD) | latency mean / p95 (ms) |
 |---|---|---|---|---|---|---|---|
-| quiet | 69.2% (62.4% to 75.5%) | 69.4% (61.7% to 77.2%) | 0.13 (0.05 to 0.23) | 91.3% (82.3% to 97.3%) | 5.0% (0.0% to 13.3%) | 0.0031 | 0.2 / 0.2 |
-| verbose | 79.2% (73.1% to 84.8%) | 69.4% (61.7% to 77.2%) | 0.45 (0.32 to 0.57) | 79.1% (65.3% to 89.8%) | 5.0% (0.0% to 13.3%) | 0.0031 | 0.2 / 0.2 |
-| quiet_no_filter | 79.2% (74.0% to 84.4%) | 63.9% (57.2% to 70.0%) | 0.53 (0.37 to 0.71) | 69.4% (56.1% to 80.3%) | 45.0% (30.0% to 60.0%) | 0.0031 | 0.2 / 0.2 |
-| quiet_with_evidence | 74.2% (68.6% to 80.0%) | 72.2% (65.0% to 79.4%) | 0.13 (0.05 to 0.23) | 91.8% (83.3% to 97.5%) | 5.0% (0.0% to 13.3%) | 0.0034 | 0.2 / 0.2 |
+| quiet | 69.2% (62.4% to 75.5%) | 69.4% (61.7% to 77.2%) | 0.13 (0.05 to 0.23) | 91.3% (82.3% to 97.3%) | 5.0% (0.0% to 13.3%) | 0.0031 | 0.2 / 0.5 |
+| verbose | 74.2% (67.4% to 80.8%) | 69.4% (61.7% to 77.2%) | 0.45 (0.32 to 0.57) | 69.4% (56.4% to 80.3%) | 5.0% (0.0% to 13.3%) | 0.0031 | 0.2 / 0.5 |
+| quiet_no_filter | 79.2% (74.0% to 84.4%) | 63.9% (57.2% to 70.0%) | 0.53 (0.37 to 0.71) | 69.4% (56.1% to 80.3%) | 45.0% (30.0% to 60.0%) | 0.0031 | 0.2 / 0.5 |
+| quiet_with_evidence | 74.2% (68.6% to 80.0%) | 72.2% (65.0% to 79.4%) | 0.13 (0.05 to 0.23) | 91.8% (83.3% to 97.5%) | 5.0% (0.0% to 13.3%) | 0.0034 | 0.2 / 0.5 |
 
 ## Paired comparisons (same PRs, second minus first)
 
 | first | second | metric | difference | 95% interval | p (sign-flip permutation) |
 |---|---|---|---|---|---|
-| quiet | verbose | bug_found_rate | +10.0 pts | +5.0 to +15.5 | 0.001 |
+| quiet | verbose | bug_found_rate | +5.0 pts | +1.8 to +8.8 | 0.0405 |
 | quiet | verbose | verdict_accuracy | +0.0 pts | +0.0 to +0.0 | 1.0 |
 | quiet | verbose | comments_per_clean_pr | 0.32 | +0.20 to +0.40 | 0.0035 |
-| quiet | verbose | precision | -12.2 pts | -20.1 to -5.6 | 0.012 |
+| quiet | verbose | precision | -21.9 pts | -30.0 to -14.7 | 0.0005 |
 | quiet | verbose | false_block_rate | +0.0 pts | +0.0 to +0.0 | 1.0 |
 | quiet | quiet_no_filter | bug_found_rate | +10.0 pts | +5.0 to +15.6 | 0.004 |
 | quiet | quiet_no_filter | verdict_accuracy | -5.6 pts | -16.1 to +3.9 | 0.3338 |
