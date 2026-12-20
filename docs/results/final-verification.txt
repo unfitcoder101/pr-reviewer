@@ -1,0 +1,24 @@
+# Final verification, local machine, Python 3.13.14, 2026-12-20T22:07:43Z, git cb1e646
+## ruff
+All checks passed!
+## mypy (prreview bench scripts)
+Success: no issues found in 27 source files
+## pytest with coverage (CI gate is 90)
+172 passed in 23.42s
+prreview/verdict.py         9      0      2      0   100%
+-------------------------------------------------------------------
+TOTAL                    1402     77    402     32    94%
+## bench regression gate (replay only)
+gate passed (replay only: no model was called)
+## secret scan
+secret scan: 0 finding(s) in 87 tracked files
+## documented commands (scripts/verify_docs.sh)
+ALL DOCUMENTED COMMANDS OK
+## exercises: stubs fail, reference passes
+8 passed in 1.08s
+## demo exit code
+0
+## .env tracked?
+no
+## code changed since the bench result was produced (f667c2b)?
+ 1 file changed, 1 insertion(+), 1 deletion(-)
