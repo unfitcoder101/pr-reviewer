@@ -54,3 +54,4 @@ class ReviewResult(BaseModel):
     mode: str = "quiet"
     usage: Usage = Usage()
     evidence_used: bool = False
+    evidence: str | None = None                             # what the tests said, shown to the human too

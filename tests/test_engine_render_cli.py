@@ -82,7 +82,7 @@ def test_injection_in_pr_title_is_a_warning_not_a_finding():
 def test_evidence_text_is_passed_to_the_model_when_given():
     b = Scripted([])
     r = review_diff(DIFF, backend=b, title="t", run_id="r", evidence="newly failing tests after the change: test_x")
-    assert r.evidence_used and "test_x" in b.requests[0][1]["content"]
+    assert r.evidence_used and "test_x" in b.requests[0][1]["content"] and "test_x" in to_markdown(r)
 
 
 # ---- render -----------------------------------------------------------------------------------

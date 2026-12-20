@@ -15,13 +15,13 @@ from .verdict import decide
 
 
 def finalize(raw_findings: list, files: list[FileDiff], cfg: NoiseConfig, *, usage: Usage | None = None,
-             warnings: list[str] | None = None, evidence_used: bool = False) -> ReviewResult:
+             warnings: list[str] | None = None, evidence: str | None = None) -> ReviewResult:
     """Everything after the model: noise control and the verdict. The bench calls this once per configuration
     on the SAME raw model output, which is what makes its comparisons paired."""
     noise = apply_noise_control(raw_findings, files, cfg)
     v = decide(noise, cfg)
     return ReviewResult(verdict=v.verdict, reason=v.reason, findings=noise.kept, dropped=noise.dropped, warnings=warnings or [],
-                        mode=cfg.name, usage=usage or Usage(), evidence_used=evidence_used)
+                        mode=cfg.name, usage=usage or Usage(), evidence_used=evidence is not None, evidence=evidence)
 
 
 def pr_text_warnings(title: str, body: str) -> list[str]:
@@ -47,4 +47,4 @@ def review_diff(diff_text: str, *, backend: Backend, title: str = "", body: str 
     if out.error:
         return ReviewResult(verdict=None, reason="the reviewer failed, so there is no verdict", error=out.error, warnings=warnings,
                             mode=cfg.name, usage=out.usage)
-    return finalize([*out.raw_findings, *injected], files, cfg, usage=out.usage, warnings=warnings, evidence_used=evidence is not None)
+    return finalize([*out.raw_findings, *injected], files, cfg, usage=out.usage, warnings=warnings, evidence=evidence)

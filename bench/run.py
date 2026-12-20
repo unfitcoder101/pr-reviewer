@@ -94,7 +94,7 @@ def run_bench(prs: list[dict], labels: dict[str, dict], evidence: dict[str, dict
                         records.append(Rec(pr["id"], seed, name, label["is_bug"], None, 0, 0, False, out.usage.prompt_tokens,
                                            out.usage.completion_tokens, latency, out.attempts - 1, {}, True))
                         continue
-                    res = finalize([*out.raw_findings, *injected], files, cfg, usage=out.usage, warnings=warnings, evidence_used=with_ev)
+                    res = finalize([*out.raw_findings, *injected], files, cfg, usage=out.usage, warnings=warnings, evidence=evidence[pr["id"]]["text"] if with_ev else None)
                     n_match = sum(_matches(f, label) for f in res.findings)
                     records.append(Rec(pr["id"], seed, name, label["is_bug"], res.verdict, len(res.findings), n_match,
                                        bool(label["is_bug"]) and n_match > 0, out.usage.prompt_tokens, out.usage.completion_tokens,

@@ -18,6 +18,8 @@ def to_markdown(r: ReviewResult) -> str:
     out = [head]
     for w in r.warnings:
         out.append(f"> warning: {w}\n")
+    if r.evidence:
+        out.append("**Test evidence** (the repository's tests, run before and after the change):\n\n```text\n" + r.evidence + "\n```\n")
     if r.findings:
         out.append(f"### {len(r.findings)} comment{'s' if len(r.findings) != 1 else ''} ({r.mode} mode)\n")
         for f in r.findings:
