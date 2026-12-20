@@ -1,0 +1,40 @@
+# Runs prreview on a pull request and writes the review to the job summary. DRY RUN by default.
+# To really post a comment: set the repository variable PRREVIEW_POST=true (the job then needs `pull-requests: write`).
+# Never use pull_request_target for this: that would hand secrets to code from forks. Never add --run-tests here:
+# running a stranger's tests is remote code execution (see docs/THREAT-MODEL.md).
+name: pr-review
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install .
+      - name: Review
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          GATEWAY_URL: ${{ vars.PRREVIEW_GATEWAY_URL }}
+          GATEWAY_API_KEY: ${{ secrets.PRREVIEW_GATEWAY_API_KEY }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          prreview review --base "origin/$BASE_REF" --head HEAD --gateway "$GATEWAY_URL" --title "$PR_TITLE" \
+            --run-id "gh-$GITHUB_RUN_ID" --format markdown | tee review.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Post (dry run unless PRREVIEW_POST=true)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          POST: ${{ vars.PRREVIEW_POST }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$POST" = "true" ]; then python -m prreview.ghpost review.md --repo "$REPO" --pr "$PR" --post
+          else python -m prreview.ghpost review.md --repo "$REPO" --pr "$PR"; fi
