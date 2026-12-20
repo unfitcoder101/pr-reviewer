@@ -31,6 +31,7 @@ class NoiseConfig:
     min_severity: str = "medium"
     max_comments: int | None = 3
     verdict_min_confidence: float = 0.7
+    name: str = "quiet"
 
     @classmethod
     def quiet(cls) -> NoiseConfig:
@@ -39,7 +40,7 @@ class NoiseConfig:
     @classmethod
     def verbose(cls) -> NoiseConfig:
         """Show every real finding: no thresholds, no cap. It still may not invent lines."""
-        return cls(min_confidence=0.0, min_severity="low", max_comments=None)
+        return cls(min_confidence=0.0, min_severity="low", max_comments=None, name="verbose")
 
 
 @dataclass
