@@ -1,0 +1,17 @@
+{
+ "source": "mock",
+ "label": "simulated, mock reviewer",
+ "mock_profile": {
+  "p_detect": 0.75,
+  "p_detect_with_failing_tests": 0.95,
+  "p_medium_detect": 0.15,
+  "p_misnumber": 0.08,
+  "p_hallucination": 0.35,
+  "p_nitpick": 0.5,
+  "p_false_high": 0.08,
+  "p_duplicate": 0.3,
+  "p_bad_json": 0.04
+ },
+ "seeds": 5,
+ "git_sha": "7d89ec2"
+}

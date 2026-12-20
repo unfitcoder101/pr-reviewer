@@ -140,3 +140,15 @@ def test_quiet_result_in_the_bench_equals_what_the_product_engine_returns():
 
 def test_unused_completion_type_is_exported():
     assert Completion("x").content == "x"
+
+
+def test_a_low_severity_comment_near_the_bug_does_not_count_as_catching_it():
+    from bench.run import _matches
+    from prreview.schema import Finding
+    label = {"is_bug": True, "file": "a.py", "line": 10}
+    def mk(sev, line=10, file="a.py", side="new"):
+        return Finding(file=file, line=line, side=side, severity=sev, confidence=0.9, reason="r", quote="q")
+    assert _matches(mk("high"), label) and _matches(mk("medium", line=12), label)
+    assert not _matches(mk("low"), label) and not _matches(mk("high", line=13), label)
+    assert not _matches(mk("high", file="b.py"), label) and not _matches(mk("high", side="old"), label)
+    assert not _matches(mk("high"), {**label, "is_bug": False})

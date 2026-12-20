@@ -65,7 +65,11 @@ def load_bench(data_dir: str | Path) -> tuple[list[dict], dict[str, dict], dict[
 
 
 def _matches(f: Finding, label: dict) -> bool:
-    return bool(label["is_bug"]) and f.file == label["file"] and f.side == "new" and abs(f.line - label["line"]) <= LOCATION_TOLERANCE
+    """A shown comment counts as catching the seeded bug if it cites the bug's file within +-2 lines AND is a real claim
+    (medium or high severity). Without the severity rule a "consider a better name" comment on the bug's line scored as a
+    catch, which inflated every configuration that shows more comments (found in the first run, see docs/results)."""
+    return (bool(label["is_bug"]) and f.file == label["file"] and f.side == "new" and abs(f.line - label["line"]) <= LOCATION_TOLERANCE
+            and f.severity != "low")
 
 
 def run_bench(prs: list[dict], labels: dict[str, dict], evidence: dict[str, dict], backend: Backend, seeds: list[int], n_boot: int = 2000) -> dict:
