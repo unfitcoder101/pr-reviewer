@@ -1,0 +1,32 @@
+# Render Blueprint for the public demo. Secrets are declared by NAME only (sync: false): you type their values in the Render dashboard.
+# Never put a real value for GATEWAY_API_KEY or DEMO_BEARER_TOKEN in this file. See docs/DEPLOY.md.
+services:
+  - type: web
+    name: prreview-demo
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: REVIEWER_BACKEND          # "mock" = public default. Real model needs gateway + token (see docs/DEPLOY.md, section "Real model mode").
+        value: mock
+      - key: GATEWAY_URL               # only used in gateway mode
+        sync: false
+      - key: GATEWAY_API_KEY           # secret
+        sync: false
+      - key: DEMO_BEARER_TOKEN         # secret: the owner's token that unlocks gateway mode per request
+        sync: false
+      - key: ALLOWED_ORIGINS           # comma-separated exact origins that may call the API from a browser; empty = same origin only
+        sync: false
+      - key: MAX_DIFF_BYTES
+        value: "60000"
+      - key: MAX_DIFF_LINES
+        value: "1500"
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "10"
+      - key: DAILY_REQUEST_CAP
+        value: "500"
+      - key: GATEWAY_TIMEOUT_SECONDS
+        value: "45"
+      - key: TRUST_PROXY               # Render's proxy appends the client IP to X-Forwarded-For
+        value: "true"
