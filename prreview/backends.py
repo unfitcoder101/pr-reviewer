@@ -46,6 +46,9 @@ class GatewayBackend:
         self.max_tokens, self.model, self._api_key = max_tokens, model, api_key
         self._client = httpx.Client(timeout=timeout, transport=transport)
 
+    def close(self) -> None:
+        self._client.close()
+
     def complete(self, messages: list[dict], *, run_id: str, request_id: str) -> Completion:
         headers = {"x-tenant": self.tenant, "x-feature": self.feature, "x-run-id": run_id, "x-request-id": request_id,
                    "x-expect": "json", "content-type": "application/json"}

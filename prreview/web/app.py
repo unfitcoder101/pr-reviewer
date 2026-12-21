@@ -238,7 +238,11 @@ def create_app(settings: Settings | None = None, *, root: Path | None = None, cl
         cfg = NoiseConfig.quiet() if req.mode == "quiet" else NoiseConfig.verbose()
         rid = secrets.token_hex(4)
         t0 = time.perf_counter()
-        result = await run_in_threadpool(review_diff, diff, backend=tap, title=req.title, body=req.body, noise=cfg, run_id=run_id)
+        try:
+            result = await run_in_threadpool(review_diff, diff, backend=tap, title=req.title, body=req.body, noise=cfg, run_id=run_id)
+        finally:
+            if isinstance(backend, GatewayBackend):
+                backend.close()                      # one HTTP client per request: close it, or sockets pile up
         ms = int((time.perf_counter() - t0) * 1000)
         if info["backend"] == "gateway":
             info = {**info, "served_by": tap.served_by or "unknown"}
