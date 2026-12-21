@@ -86,3 +86,8 @@ def test_scanner_is_clean_on_this_repository():
 def test_env_files_are_never_tracked():
     tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout.split()
     assert not [t for t in tracked if t.rsplit("/", 1)[-1].startswith(".env") and not t.endswith(".example")]
+
+
+def test_ci_gate_passes_explicit_thresholds_for_precision_and_recall():
+    runs = " ".join(s.get("run", "") for job in load("ci.yml")["jobs"].values() for s in job["steps"])
+    assert "bench.gate --max-drop 0.03 --max-category-drop 0.15" in runs

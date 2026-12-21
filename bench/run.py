@@ -122,7 +122,9 @@ def run_bench(prs: list[dict], labels: dict[str, dict], evidence: dict[str, dict
                 groups[kinds[r.pr_id]].append(r)
         by_kind[name] = {k: sum(r.found for r in v) / len(v) for k, v in sorted(groups.items())}
     dropped = {name: dict(sum((Counter(r.dropped) for r in rs), Counter())) for name, rs in by_cfg.items()}
-    return {"records": [r.to_dict() for r in records], "summary": summary, "paired": paired, "by_kind": by_kind, "dropped_reasons": dropped}
+    from bench.quality import category_metrics  # imported here: bench.quality itself imports this module
+    quality = category_metrics(records, kinds, n_boot=n_boot)
+    return {"records": [r.to_dict() for r in records], "summary": summary, "paired": paired, "by_kind": by_kind, "dropped_reasons": dropped, "quality": quality}
 
 
 def _fmt(v: float | None, pct: bool = True) -> str:
@@ -161,6 +163,9 @@ def to_markdown(res: dict, meta: dict) -> str:
     reasons = sorted({r for d in res["dropped_reasons"].values() for r in d})
     for name, d in res["dropped_reasons"].items():
         L.append(f"| {name} | " + " | ".join(str(d.get(r, 0)) for r in reasons) + " |")
+    if res.get("quality"):
+        from bench.quality import section_markdown
+        L += ["", section_markdown(res["quality"])]
     L += ["", meta["caveat"], ""]
     return "\n".join(L)
 

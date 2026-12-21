@@ -17,11 +17,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install -r requirements-dev.txt -e .
+      - run: pip install -r requirements-dev.txt -e '.[web]'
       - run: git config --global user.email ci@example.invalid && git config --global user.name ci && git config --global init.defaultBranch main
       - run: ruff check .
       - run: mypy prreview bench scripts
       - run: python scripts/secret_scan.py
       - run: coverage run -m pytest && coverage report --fail-under=90
       - name: Bench regression gate (replay only, no model is called)
-        run: python -m bench.gate
+        run: python -m bench.gate --max-drop 0.03 --max-category-drop 0.15

@@ -3,5 +3,40 @@
  "verdict_accuracy": 0.6944444444444444,
  "comments_per_clean_pr": 0.13333333333333333,
  "precision": 0.9130434782608695,
- "false_block_rate": 0.05
+ "false_block_rate": 0.05,
+ "false_alarm_rate": 0.13333333333333333,
+ "by_category": {
+  "hardcoded_secret": {
+   "recall": 0.8666666666666667,
+   "precision": 1.0
+  },
+  "missing_none_check": {
+   "recall": 0.6666666666666666,
+   "precision": 1.0
+  },
+  "mutable_default": {
+   "recall": 0.6666666666666666,
+   "precision": 1.0
+  },
+  "off_by_one": {
+   "recall": 0.6,
+   "precision": 1.0
+  },
+  "resource_leak": {
+   "recall": 0.7333333333333333,
+   "precision": 1.0
+  },
+  "sql_concat": {
+   "recall": 0.6666666666666666,
+   "precision": 1.0
+  },
+  "swallowed_exception": {
+   "recall": 0.7333333333333333,
+   "precision": 1.0
+  },
+  "wrong_comparison": {
+   "recall": 0.6,
+   "precision": 1.0
+  }
+ }
 }
