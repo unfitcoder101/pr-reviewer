@@ -1,0 +1,159 @@
+{
+ "meta": {
+  "name": "quality-mock",
+  "label": "simulated, mock reviewer, local machine",
+  "command": "python -m bench.quality --out docs/results/quality-mock",
+  "date": "2026-12-22 01:30:47",
+  "git_sha": "9f8941b",
+  "config": "quiet",
+  "seeds": 5,
+  "n_boot": 2000,
+  "source": "replay of the committed cassette (no model called)"
+ },
+ "quality": {
+  "config": "quiet",
+  "overall": {
+   "recall": {
+    "value": 0.6916666666666667,
+    "lo": 0.6285714285714286,
+    "hi": 0.7545454545454545
+   },
+   "precision": {
+    "value": 0.9130434782608695,
+    "lo": 0.8279569892473119,
+    "hi": 0.9764705882352941
+   }
+  },
+  "by_category": {
+   "hardcoded_secret": {
+    "n_prs": 3,
+    "n_runs": 15,
+    "n_comments": 13,
+    "recall": {
+     "value": 0.8666666666666667,
+     "lo": 0.8,
+     "hi": 1.0
+    },
+    "precision": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0
+    }
+   },
+   "missing_none_check": {
+    "n_prs": 3,
+    "n_runs": 15,
+    "n_comments": 10,
+    "recall": {
+     "value": 0.6666666666666666,
+     "lo": 0.6,
+     "hi": 0.8
+    },
+    "precision": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0
+    }
+   },
+   "mutable_default": {
+    "n_prs": 3,
+    "n_runs": 15,
+    "n_comments": 10,
+    "recall": {
+     "value": 0.6666666666666666,
+     "lo": 0.4,
+     "hi": 0.8
+    },
+    "precision": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0
+    }
+   },
+   "off_by_one": {
+    "n_prs": 3,
+    "n_runs": 15,
+    "n_comments": 10,
+    "recall": {
+     "value": 0.6,
+     "lo": 0.4,
+     "hi": 0.8
+    },
+    "precision": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0
+    }
+   },
+   "resource_leak": {
+    "n_prs": 3,
+    "n_runs": 15,
+    "n_comments": 11,
+    "recall": {
+     "value": 0.7333333333333333,
+     "lo": 0.6,
+     "hi": 0.8
+    },
+    "precision": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0
+    }
+   },
+   "sql_concat": {
+    "n_prs": 3,
+    "n_runs": 15,
+    "n_comments": 10,
+    "recall": {
+     "value": 0.6666666666666666,
+     "lo": 0.6,
+     "hi": 0.8
+    },
+    "precision": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0
+    }
+   },
+   "swallowed_exception": {
+    "n_prs": 3,
+    "n_runs": 15,
+    "n_comments": 11,
+    "recall": {
+     "value": 0.7333333333333333,
+     "lo": 0.6,
+     "hi": 0.8
+    },
+    "precision": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0
+    }
+   },
+   "wrong_comparison": {
+    "n_prs": 3,
+    "n_runs": 15,
+    "n_comments": 9,
+    "recall": {
+     "value": 0.6,
+     "lo": 0.4,
+     "hi": 0.8
+    },
+    "precision": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0
+    }
+   }
+  },
+  "clean": {
+   "n_prs": 12,
+   "n_runs": 60,
+   "false_alarm_rate": {
+    "value": 0.13333333333333333,
+    "lo": 0.05,
+    "hi": 0.21666666666666667
+   }
+  }
+ }
+}

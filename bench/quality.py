@@ -66,7 +66,8 @@ def section_markdown(q: dict) -> str:
     for k, c in q["by_category"].items():
         L.append(f"| {k} | {c['n_prs']} | {c['n_runs']} | {_pct(c['recall'])} | {_pct(c['precision'])} |")
     o, cl = q["overall"], q["clean"]
-    L += [f"| **all bug categories** | | | {_pct(o['recall'])} | {_pct(o['precision'])} |", "",
+    L += [f"| **all PRs** (precision here also counts comments on clean PRs) | | | {_pct(o['recall'])} | {_pct(o['precision'])} |", "",
+          "Per-category precision counts only comments shown on that category's bug PRs; comments on clean PRs appear in the false-alarm line below.", "",
           f"False-alarm rate on the clean PRs ({cl['n_prs']} PRs, {cl['n_runs']} runs): **{_pct(cl['false_alarm_rate'])}** "
           "(share of runs where the bot showed at least one comment on a PR with no bug).", ""]
     return "\n".join(L)
