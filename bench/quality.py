@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
@@ -31,7 +32,7 @@ def false_alarm_rate(rs: list[Rec]) -> float | None:
     return sum(r.n_comments > 0 for r in clean) / len(clean) if clean else None
 
 
-def _cell(rs: list[Rec], stat, n_boot: int) -> dict:
+def _cell(rs: list[Rec], stat: Callable[[list[Rec]], float | None], n_boot: int) -> dict:
     v, lo, hi = cluster_bootstrap(rs, stat, n=n_boot, seed=21)
     return {"value": v, "lo": lo, "hi": hi}
 
