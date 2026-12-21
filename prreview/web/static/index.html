@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>prreview demo: a PR reviewer that stays quiet unless it can prove its point</title>
+<style>
+  :root { --ink:#1b1f24; --muted:#5b6570; --line:#d9dee3; --bg:#f6f8fa; --high:#b42318; --med:#b54708; --low:#475467; --ok:#067647; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 system-ui, sans-serif; color: var(--ink); max-width: 980px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 22px 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 14px; }
+  .banner { background: #fff8e6; border: 1px solid #f1d58a; border-radius: 6px; padding: 8px 12px; margin: 10px 0 14px; font-size: 14px; }
+  textarea { width: 100%; height: 220px; font: 13px/1.4 ui-monospace, Menlo, monospace; padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+  select, input, button { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  button.primary { background: #1f6feb; color: #fff; border-color: #1f6feb; cursor: pointer; } button:disabled { opacity: .6; cursor: wait; }
+  .verdict { display: inline-block; padding: 3px 10px; border-radius: 12px; font-weight: 600; color: #fff; }
+  .v-approve { background: var(--ok); } .v-request_changes { background: var(--high); } .v-none { background: var(--low); }
+  .card { border: 1px solid var(--line); border-left-width: 4px; border-radius: 6px; padding: 8px 12px; margin: 8px 0; background: var(--bg); }
+  .sev-high { border-left-color: var(--high); } .sev-medium { border-left-color: var(--med); } .sev-low { border-left-color: var(--low); }
+  .tag { font-size: 12px; font-weight: 600; text-transform: uppercase; } .meta { color: var(--muted); font-size: 13px; }
+  pre { margin: 6px 0 0; padding: 6px 8px; background: #fff; border: 1px solid var(--line); border-radius: 4px; overflow-x: auto; font-size: 12.5px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; } th, td { border-bottom: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+  .err { color: var(--high); font-weight: 600; } [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>prreview demo</h1>
+<p class="sub">Paste a unified diff or pick a sample PR. Findings must cite a real changed line; everything else is dropped, and the drops are listed.</p>
+<div class="banner" id="banner">The default reviewer here is a <b>scripted mock, not a real model</b>. It knows the seeded bug in the sample PRs; on a diff you paste it can only produce noise for the filter to remove. Results are labelled in every response.</div>
+
+<div class="row">
+  <label>Sample PR <select id="sample"><option value="">(choose…)</option></select></label>
+  <label>Mode <select id="mode"><option value="quiet">quiet (default)</option><option value="verbose">verbose</option></select></label>
+  <label>Owner token (optional) <input id="token" type="password" autocomplete="off" placeholder="real-model mode"></label>
+</div>
+<textarea id="diff" spellcheck="false" placeholder="diff --git a/app.py b/app.py&#10;--- a/app.py&#10;+++ b/app.py&#10;@@ ..."></textarea>
+<div class="row"><button class="primary" id="go">Review</button><span class="meta" id="limits"></span><span class="err" id="error"></span></div>
+
+<div id="out" hidden>
+  <h2>Verdict</h2>
+  <div><span class="verdict" id="verdict"></span> <span id="reason"></span></div>
+  <div class="meta" id="reviewer"></div>
+  <div id="warnings"></div>
+  <h2>Findings (<span id="nfind">0</span>)</h2>
+  <div id="findings"></div>
+  <h2>Suppression log (<span id="nsup">0</span> dropped, and why)</h2>
+  <div class="meta" id="supcounts"></div>
+  <table id="suptable"><thead><tr><th>where</th><th>category</th><th>why it was dropped</th></tr></thead><tbody></tbody></table>
+</div>
+
+<h2>Saved bench results</h2>
+<div class="row"><button id="benchbtn">Load /bench</button></div>
+<div id="bench"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }   // textContent only: model output is never parsed as HTML
+async function api(path, opts) {
+  const r = await fetch(path, opts); let body = {}; try { body = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error(body.error || ('HTTP ' + r.status));
+  return body;
+}
+async function init() {
+  try {
+    const h = await api('/health');
+    $('limits').textContent = 'limits: ' + h.limits.max_diff_bytes + ' bytes, ' + h.limits.max_diff_lines + ' lines, ' + h.limits.rate_limit_per_minute + ' reviews/min';
+    (await api('/samples')).samples.forEach(s => { const o = el('option', '', s.id + ' · ' + s.title); o.value = s.id; $('sample').appendChild(o); });
+  } catch (e) { $('error').textContent = e.message; }
+}
+$('sample').onchange = async () => {
+  if (!$('sample').value) return;
+  try { $('diff').value = (await api('/samples/' + encodeURIComponent($('sample').value))).diff; $('error').textContent = ''; } catch (e) { $('error').textContent = e.message; }
+};
+$('go').onclick = async () => {
+  $('error').textContent = ''; $('go').disabled = true;
+  const headers = { 'content-type': 'application/json' };
+  if ($('token').value) headers.authorization = 'Bearer ' + $('token').value;
+  try { show(await api('/review', { method: 'POST', headers, body: JSON.stringify({ diff: $('diff').value, mode: $('mode').value }) })); }
+  catch (e) { $('error').textContent = e.message; $('out').hidden = true; }
+  $('go').disabled = false;
+};
+function show(r) {
+  $('out').hidden = false;
+  const v = $('verdict'); v.textContent = r.verdict ? r.verdict.replace('_', ' ') : 'no verdict'; v.className = 'verdict v-' + (r.verdict || 'none');
+  $('reason').textContent = r.reason;
+  $('reviewer').textContent = 'reviewer: ' + r.reviewer.label + ' · served by: ' + (r.reviewer.served_by || 'n/a') + ' · ' + r.elapsed_ms + ' ms · request ' + r.request_id;
+  $('warnings').replaceChildren(...r.warnings.map(w => el('div', 'banner', 'warning: ' + w)));
+  $('nfind').textContent = r.findings.length;
+  $('findings').replaceChildren(...r.findings.map(f => {
+    const c = el('div', 'card sev-' + f.severity);
+    c.append(el('span', 'tag', f.severity), el('span', 'meta', '  ' + f.file + ':' + f.line + (f.side === 'old' ? ' (removed line)' : '') + '  · confidence ' + f.confidence.toFixed(2)));
+    c.append(el('div', '', f.why)); c.append(el('pre', '', f.cited));
+    return c;
+  }));
+  if (!r.findings.length) $('findings').textContent = 'No comments.';
+  $('nsup').textContent = r.suppression_log.total;
+  $('supcounts').textContent = Object.entries(r.suppression_log.counts).map(([k, n]) => n + ' ' + k).join(', ');
+  $('suptable').querySelector('tbody').replaceChildren(...r.suppression_log.entries.map(e => {
+    const tr = el('tr'); tr.append(el('td', '', e.file ? e.file + ':' + (e.line ?? '?') : '(no location)'), el('td', '', e.category), el('td', '', e.explanation)); return tr;
+  }));
+}
+$('benchbtn').onclick = async () => {
+  try {
+    const b = await api('/bench'); const box = $('bench'); box.replaceChildren();
+    box.append(el('p', 'meta', b.label + ' · ' + b.meta.n_prs + ' synthetic PRs · ' + b.meta.seeds + ' seeds · git ' + b.meta.git_sha + ' · ' + b.meta.date));
+    const t = el('table'); const hr = el('tr');
+    ['configuration', 'bug found', 'comments per clean PR', 'comment precision', 'clean PRs blocked'].forEach(h => hr.append(el('th', '', h))); t.append(hr);
+    const pct = m => m.value == null ? 'n/a' : (m.value * 100).toFixed(1) + '% (' + (m.lo * 100).toFixed(0) + '-' + (m.hi * 100).toFixed(0) + ')';
+    Object.entries(b.summary).forEach(([name, s]) => { const tr = el('tr');
+      tr.append(el('td', '', name), el('td', '', pct(s.bug_found_rate)), el('td', '', s.comments_per_clean_pr.value.toFixed(2)), el('td', '', pct(s.precision)), el('td', '', pct(s.false_block_rate))); t.append(tr); });
+    box.append(t);
+  } catch (e) { $('bench').textContent = e.message; }
+};
+init();
+</script>
+</body>
+</html>
