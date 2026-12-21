@@ -13,7 +13,7 @@ COPY bench/data ./bench/data
 COPY docs/results/bench-mock.json docs/results/quality-mock.json ./docs/results/
 
 # A fixed non-root user: the process can write nothing outside its own home.
-RUN useradd --system --uid 10001 --no-create-home app
+RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app
 USER app
 
 EXPOSE 8000
