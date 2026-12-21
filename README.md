@@ -94,9 +94,11 @@ The CI gate fails if overall recall or precision falls by more than 3 points, an
 | Bench numbers (bug found, precision, false alarms, per category) | **simulated**; they test the harness and the noise control, not a model | `docs/results/` |
 | Diff parser, noise control, verdict rule, injection fencing | **real code**, unit-tested | `docs/CLAIMS.md` C1-C9 |
 | Web API limits (size, per-IP rate, daily cap, origin check), bearer-gated gateway mode, secret-free logs | **real code**, tested with an in-process client and against a local uvicorn server | `tests/test_web_app.py`, `tests/test_postdeploy_script.py` |
-| Gateway client (headers, timeout, `x-served-by`) | real code, tested against `httpx.MockTransport` and a local mock gateway only; **never against a real gateway** | CLAIMS C8, U5 |
+| Gateway client (headers, timeout, `x-served-by`) | real code. Verified against the **llm-gateway running locally with mock providers only** (headers arrive, `x-served-by` read, 502/timeout/junk handled cleanly). **Never against a real provider or a deployed gateway** | `docs/results/gateway-contract.txt`, CLAIMS C38, U8 |
 | Any number about a real model | **none exists**; `scripts/run_real_bench.sh` is how you would get one | [docs/RUN-REAL.md](docs/RUN-REAL.md) |
-| Deployment on Render | **not done**; files and checks exist, the post-deploy script was run only against a local server | [docs/DEPLOY.md](docs/DEPLOY.md) |
+| Docker image | **built and run locally** (non-root, non-default PORT, health check, 7/7 post-deploy checks), simulated mock reviewer | `docs/results/docker-verify.txt` |
+| Demo page in a browser | **headless Chromium only** (15 checks, 5 screenshots). Firefox, Safari/WebKit, mobile and Render-over-HTTPS **not tested** | `docs/results/browser-verify.txt`, `docs/screenshots/` |
+| Deployment on Render | **not done**; files exist, checks were run only against local servers and a local container | [docs/DEPLOY.md](docs/DEPLOY.md) |
 | GitHub Action | written and checked as YAML; **never run on GitHub**; dry run by default | [docs/ACTION.md](docs/ACTION.md) |
 | Cost and latency in results | placeholder prices; in-process timings of the mock | `bench/metrics.py::PRICES` |
 
@@ -212,7 +214,7 @@ python -m bench.mockgw --port 8765 --profile demo                             # 
 - The evidence check proves a comment points at real changed code, not that the claim is true. A wrong but well-quoted comment passes.
 - A model that obeys an injected instruction can stay silent about a real bug; the tool flags the injected text but cannot force a finding.
 - Python-aware context only (`ast`); other languages get nearby lines. Test evidence runs pytest only.
-- The GitHub Action, the CI workflow, `render.yaml` and the Dockerfile were written and unit-checked (YAML shape, safety rules, text inspection) but **not run on GitHub, not built with Docker, not deployed**; the repo was never pushed.
+- The GitHub Action, the CI workflow, `render.yaml` and the Dockerfile were written and unit-checked (YAML shape, safety rules, text inspection) but **not run on GitHub and not deployed** (the Docker image was built and run locally, see above); the repo was never pushed.
 - The web demo's rate limit and daily cap live in memory: single instance only, reset on restart. `ALLOWED_ORIGINS` protects browsers, not scripts.
 - On a pasted diff the demo's mock cannot find real bugs (it only knows the seeded ones in the sample PRs); it can only show the filter working on its scripted noise.
 - The cost figures use placeholder prices (`bench/metrics.py::PRICES`); latency in simulated runs is the in-process time of the mock, not a model's.

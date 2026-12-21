@@ -42,4 +42,4 @@ def test_quickstart_commands_and_sample_id_exist():
 def test_readme_has_the_simulated_vs_real_table_and_a_mermaid_diagram_for_the_web_demo():
     text = (ROOT / "README.md").read_text()
     assert "## What is simulated and what is real" in text and text.count("```mermaid") >= 2
-    assert "never against a real gateway" in text and "never run on GitHub" in text
+    assert "Never against a real provider" in text and "never run on GitHub" in text

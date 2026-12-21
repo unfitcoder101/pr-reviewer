@@ -1,7 +1,7 @@
 # Deploying the public demo (Render, Docker)
 
-Status: **never deployed by me.** I did not push, did not start Docker and did not run anything on Render. What *was* run locally: the app under uvicorn,
-the post-deploy checks against it, and the pre-deploy checks (see `docs/results/deploy-checks.txt`). Platform details below (free-tier sleep time, blueprint behaviour) are
+Status: **never deployed by me.** I did not push and did not run anything on Render. What *was* run locally: the app under uvicorn and in a local Docker container,
+the post-deploy checks against both, the pre-deploy checks and a headless-Chromium check (see `docs/results/deploy-checks.txt`, `docker-verify.txt`, `browser-verify.txt`). Platform details below (free-tier sleep time, blueprint behaviour) are
 from general knowledge of Render and should be checked against Render's docs when you do it.
 
 The demo is one process (`python -m prreview.web`). By default it uses the **scripted mock reviewer: no model, no network, no cost**. It can use your llm-gateway

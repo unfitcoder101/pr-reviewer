@@ -1,5 +1,14 @@
 # Gateway contract, simulated (llm-gateway local, mock providers mock-a,mock-b only; no real provider, no .env keys), local machine
-date: 2026-12-22 01:51:57  pr-reviewer git: 209483c  llm-gateway git: 4719ba7 (not modified)
+date: 2026-12-22 01:52:09  pr-reviewer git: 229ff2a  llm-gateway git: 4719ba7 (not modified)
 $ RUN_LIVE_GATEWAY=1 .venv/bin/pytest tests/test_gateway_live.py -v
-========================= 7 passed, 1 warning in 5.09s =========================
-$ .venv/bin/pytest tests/test_web_gateway_failures.py -q  (in-process transport tests, always run)
+test_gateway_live.py::test_tenant_and_feature_headers_arrive_at_the_gateway PASSED [ 14%]
+test_gateway_live.py::test_x_served_by_is_returned_by_the_gateway_and_read_by_the_client PASSED [ 28%]
+test_gateway_live.py::test_mock_replies_that_are_not_review_json_give_a_clean_502_from_the_demo PASSED [ 42%]
+test_gateway_live.py::test_all_providers_failing_gives_a_clean_error_not_a_crash PASSED [ 57%]
+test_gateway_live.py::test_a_slow_gateway_hits_the_demo_timeout_and_gives_a_clean_error PASSED [ 71%]
+test_gateway_live.py::test_garbled_provider_output_is_handled_without_a_500 PASSED [ 85%]
+test_gateway_live.py::test_public_requests_still_never_reach_the_gateway PASSED [100%]
+========================= 7 passed, 1 warning in 5.05s =========================
+
+$ .venv/bin/pytest tests/test_web_gateway_failures.py   (in-process transport tests, always run)
+======================== 34 passed, 1 warning in 0.25s =========================

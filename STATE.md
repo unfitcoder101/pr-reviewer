@@ -1,7 +1,7 @@
 # STATE (read me first if you are continuing this work without the chat)
 
 Project: `prreview`, a PR review bot (verdict + few evidence-backed comments) and the eval that measures its noise and accuracy.
-It talks to the LLM gateway in ~/dev/llm-gateway over HTTP. Python 3.13 venv: `.venv` (uv). Local only: **never pushed, never deployed**. Branch `deploy-prep` adds the web demo and deploy files (not merged to main).
+It talks to the LLM gateway in ~/dev/llm-gateway over HTTP. Python 3.13 venv: `.venv` (uv). Local only: **never pushed, never deployed** (Docker image built and run locally on verify-demo). Branch `deploy-prep` adds the web demo and deploy files (not merged to main).
 Rules kept: never read .env; never call real providers; no Docker started; plain-words commits, no Co-Authored-By, no "Generated with" footer;
 no fabricated numbers (every figure comes from a saved run labelled "simulated, mock reviewer").
 
@@ -20,11 +20,17 @@ no fabricated numbers (every figure comes from a saved run labelled "simulated, 
 - scripts/run_real_bench.sh + docs/RUN-REAL.md (for you to run), Dockerfile, render.yaml, docs/DEPLOY.md, scripts/predeploy_check.sh, scripts/postdeploy_check.sh (run only against a local server), docs/ACTION.md.
 - Final run output: docs/results/deploy-checks.txt.
 
+## Verified on branch verify-demo (local machine, simulated/mock; outputs in docs/results/)
+- Docker: image builds, runs as uid 10001 with PORT=9123, healthy, postdeploy_check 7/7 (docker-verify.txt).
+- Browser: headless Chromium via ~/pw-tools (outside the repo): 15 checks, no page/console errors, 5 screenshots (browser-verify.txt, docs/screenshots/).
+- Gateway contract: llm-gateway local, mock-a/mock-b only, no .env keys; headers, x-served-by, 502, timeout, garble, public-never-reaches-gateway (gateway-contract.txt; opt-in tests RUN_LIVE_GATEWAY=1).
+- Bug fixed: the gateway HTTP client was not closed after each web request. Page now refuses oversize diffs client-side with a clear message.
+
 ## NOT verified (do not claim these)
-- Deployment on Render, the Docker build, the demo page in a real browser (only `node --check` of its JS), the real gateway's x-served-by / header acceptance, run_real_bench.sh against a real model, proxy IP handling on Render (CLAIMS U6-U11).
+- Deployment on Render; the page in Firefox/Safari/mobile; the gateway with REAL providers; run_real_bench.sh against a real model; proxy IP handling on Render (CLAIMS U6, U8-U11).
 - Anything about a real model: invention rate, recall, calibration, use of test evidence. All results assume the mock's rates (written in the result file). See docs/RUN-REAL.md to measure.
 - The GitHub workflows (ci.yml, pr-review.yml) were never run on GitHub (checked only as YAML shape and safety rules in tests). actionlint was not run.
-- The client against the REAL gateway: only the mock gateway and httpx MockTransport. Header names follow the gateway's README/docs.
+- The client against REAL providers or a deployed gateway (only mock providers behind a local gateway, and httpx MockTransport). Header names were confirmed in the gateway's trace locally.
 - Test evidence on untrusted PRs (unsafe without a sandbox, by design), non-Python repos, large or multi-file PRs.
 - Cost figures use placeholder prices (bench/metrics.py::PRICES); simulated latency is the mock's in-process time.
 
