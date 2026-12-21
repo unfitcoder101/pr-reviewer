@@ -22,3 +22,24 @@ def test_documented_commands_exist():
         assert needle in text, needle
     for path in ("scripts/demo.sh", "scripts/secret_scan.py", "bench/gate.py", "bench/run.py", "bench/mockgw.py", "docs/RUN-REAL.md", "docs/THREAT-MODEL.md", "docs/CLAIMS.md"):
         assert (ROOT / path).exists(), path
+
+
+def test_quickstart_commands_and_sample_id_exist():
+    import re
+
+    from fastapi.testclient import TestClient
+
+    from prreview.web.app import create_app
+    from prreview.web.config import Settings
+    text = (ROOT / "README.md").read_text()
+    assert "## 60-second quickstart" in text and "python -m prreview.web" in text and "scripts/postdeploy_check.sh" in text
+    sample = re.search(r'"sample_id": "([\w-]+)"', text).group(1)
+    c = TestClient(create_app(Settings(max_diff_bytes=60_000)))
+    assert sample in {s["id"] for s in c.get("/samples").json()["samples"]}
+    assert c.post("/review", json={"sample_id": sample}).json()["findings"]
+
+
+def test_readme_has_the_simulated_vs_real_table_and_a_mermaid_diagram_for_the_web_demo():
+    text = (ROOT / "README.md").read_text()
+    assert "## What is simulated and what is real" in text and text.count("```mermaid") >= 2
+    assert "never against a real gateway" in text and "never run on GitHub" in text

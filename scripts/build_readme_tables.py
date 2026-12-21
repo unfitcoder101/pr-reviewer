@@ -2,7 +2,7 @@
 
     python scripts/build_readme_tables.py          # rewrite README.md
     python scripts/build_readme_tables.py --check  # exit 1 if README.md is out of date (a test runs this)
-Markers: <!-- results:start --> ... <!-- results:end -->
+Markers: <!-- results:start --> ... <!-- results:end -->  and  <!-- quality:start --> ... <!-- quality:end -->
 """
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 START, END = "<!-- results:start -->", "<!-- results:end -->"
+QSTART, QEND = "<!-- quality:start -->", "<!-- quality:end -->"
 NAMES = {"quiet": "quiet (default)", "verbose": "verbose", "quiet_no_filter": "quiet, evidence check OFF", "quiet_with_evidence": "quiet + test evidence"}
 
 
@@ -40,9 +41,32 @@ def table() -> str:
     return "\n".join(L)
 
 
+def quality_table() -> str:
+    d = json.loads((ROOT / "docs/results/quality-mock.json").read_text())
+    meta, q = d["meta"], d["quality"]
+
+    def cell(c: dict) -> str:
+        return "n/a (no comments)" if c["value"] is None else f"{c['value'] * 100:.1f}% ({c['lo'] * 100:.0f}-{c['hi'] * 100:.0f})"
+    L = ["| bug category | PRs | recall | precision of its comments |", "|---|---|---|---|"]
+    for k, c in q["by_category"].items():
+        L.append(f"| {k} | {c['n_prs']} | {cell(c['recall'])} | {cell(c['precision'])} |")
+    o, cl = q["overall"], q["clean"]
+    L += [f"| all PRs | {meta_n(d)} | {cell(o['recall'])} | {cell(o['precision'])} (includes comments on clean PRs) |", "",
+          f"False-alarm rate on the {cl['n_prs']} clean PRs (share of runs with at least one comment): **{cell(cl['false_alarm_rate'])}**.", "",
+          f"*{meta['label']}. `quiet` configuration, {meta['seeds']} seeds, git `{meta['git_sha']}`, 95% bootstrap intervals over PRs (3 PRs per category: wide on purpose). "
+          "Generated from `docs/results/quality-mock.json` by `scripts/build_readme_tables.py`.*"]
+    return "\n".join(L)
+
+
+def meta_n(d: dict) -> int:
+    return int(d["quality"]["clean"]["n_prs"] + sum(c["n_prs"] for c in d["quality"]["by_category"].values()))
+
+
 def render(text: str) -> str:
     a, b = text.index(START) + len(START), text.index(END)
-    return text[:a] + "\n" + table() + "\n" + text[b:]
+    text = text[:a] + "\n" + table() + "\n" + text[b:]
+    a, b = text.index(QSTART) + len(QSTART), text.index(QEND)
+    return text[:a] + "\n" + quality_table() + "\n" + text[b:]
 
 
 def main() -> int:
