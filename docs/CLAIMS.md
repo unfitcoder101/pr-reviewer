@@ -51,3 +51,4 @@ Every claim in the README maps to a test (`TEST`) or a saved result (`RESULT`, a
 | U8 | The real llm-gateway accepts `x-tenant: pr-reviewer`, `x-feature: review` and returns `x-served-by` as assumed | none: only the mock gateway | UNVERIFIED |
 | U9 | `scripts/run_real_bench.sh` works against a real gateway and what a real run costs | none: never run against a real model | UNVERIFIED |
 | U10 | Taking the rightmost `X-Forwarded-For` entry gives the real client IP on Render | none: reasoning about proxies, not observed | UNVERIFIED |
+| U11 | The demo page renders and works in a real browser | none: only its JavaScript syntax was checked (node --check) and the API it calls is tested; the browser extension was unavailable | UNVERIFIED |
