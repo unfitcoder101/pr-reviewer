@@ -1,0 +1,20 @@
+# Docker verification, simulated, local machine (mock reviewer; nothing deployed)
+date: 2026-12-22 01:48:28  git: d968605  docker: 29.5.3
+$ docker build -t prreview-demo:local .
+$ docker run -d -e PORT=9123 -p 9123:9123 prreview-demo:local
+user in container: uid=10001(app) gid=10001(app) groups=10001(app)
+PORT in container: 9123
+/health: {"ok":true,"default_reviewer":"mock","gateway_available":false,"limits":{"max_diff_bytes":60000,"max_diff_lines":1500,"rate_limit_per_minute":10}}
+$ scripts/postdeploy_check.sh http://localhost:9123
+== postdeploy check: http://localhost:9123 ==
+PASS  health                             GET /health 200
+PASS  page                               GET / serves the demo page
+PASS  sample review returns findings     pr-009: 1 finding(s), verdict request_changes, reviewer mock
+PASS  oversize diff refused              HTTP 413 above 60000 bytes
+PASS  wrong origin refused               HTTP 403, no CORS headers
+PASS  no secret-looking strings          checked bodies and headers of 11 responses
+PASS  rate limit returns 429             429 with Retry-After on request 9 (limit 10/min)
+RESULT: all checks passed
+exit=0
+container health: healthy
+image size: 49552157 bytes

@@ -62,9 +62,10 @@ async function api(path, opts) {
   if (!r.ok) throw new Error(body.error || ('HTTP ' + r.status));
   return body;
 }
+let LIM = null;
 async function init() {
   try {
-    const h = await api('/health');
+    const h = await api('/health'); LIM = h.limits;
     $('limits').textContent = 'limits: ' + h.limits.max_diff_bytes + ' bytes, ' + h.limits.max_diff_lines + ' lines, ' + h.limits.rate_limit_per_minute + ' reviews/min';
     (await api('/samples')).samples.forEach(s => { const o = el('option', '', s.id + ' · ' + s.title); o.value = s.id; $('sample').appendChild(o); });
   } catch (e) { $('error').textContent = e.message; }
@@ -75,6 +76,9 @@ $('sample').onchange = async () => {
 };
 $('go').onclick = async () => {
   $('error').textContent = ''; $('go').disabled = true;
+  const text = $('diff').value, nBytes = new TextEncoder().encode(text).length, nLines = text.replace(/\n$/, '').split('\n').length;
+  if (LIM && nBytes > LIM.max_diff_bytes) { $('error').textContent = 'This diff is ' + nBytes + ' bytes; the limit is ' + LIM.max_diff_bytes + ' bytes. Paste a smaller diff.'; $('go').disabled = false; return; }
+  if (LIM && nLines > LIM.max_diff_lines) { $('error').textContent = 'This diff has ' + nLines + ' lines; the limit is ' + LIM.max_diff_lines + ' lines. Paste a smaller diff.'; $('go').disabled = false; return; }
   const headers = { 'content-type': 'application/json' };
   if ($('token').value) headers.authorization = 'Bearer ' + $('token').value;
   try { show(await api('/review', { method: 'POST', headers, body: JSON.stringify({ diff: $('diff').value, mode: $('mode').value }) })); }
