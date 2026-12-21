@@ -20,6 +20,7 @@ class Completion:
     content: str
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    served_by: str | None = None      # the gateway's x-served-by header: which provider answered
 
 
 class Backend(Protocol):
@@ -39,16 +40,16 @@ class GatewayBackend:
     The API key (if the gateway needs one) is read from the GATEWAY_API_KEY environment variable only."""
 
     def __init__(self, base_url: str = "http://localhost:8000", *, tenant: str = "pr-review-bot", feature: str = "pr-review",
-                 timeout: float = 60.0, max_tokens: int = 1200, model: str | None = None,
+                 timeout: float = 60.0, max_tokens: int = 1200, model: str | None = None, api_key: str | None = None,
                  transport: httpx.BaseTransport | None = None) -> None:
         self.base_url, self.tenant, self.feature = base_url.rstrip("/"), tenant, feature
-        self.max_tokens, self.model = max_tokens, model
+        self.max_tokens, self.model, self._api_key = max_tokens, model, api_key
         self._client = httpx.Client(timeout=timeout, transport=transport)
 
     def complete(self, messages: list[dict], *, run_id: str, request_id: str) -> Completion:
         headers = {"x-tenant": self.tenant, "x-feature": self.feature, "x-run-id": run_id, "x-request-id": request_id,
                    "x-expect": "json", "content-type": "application/json"}
-        key = os.environ.get("GATEWAY_API_KEY")
+        key = self._api_key or os.environ.get("GATEWAY_API_KEY")
         if key:
             headers["authorization"] = f"Bearer {key}"
         body: dict = {"messages": messages, "temperature": 0, "max_tokens": self.max_tokens}
@@ -63,7 +64,8 @@ class GatewayBackend:
         try:
             data = r.json()
             usage = data.get("usage") or {}
-            return Completion(data["choices"][0]["message"]["content"], int(usage.get("prompt_tokens", 0)), int(usage.get("completion_tokens", 0)))
+            return Completion(data["choices"][0]["message"]["content"], int(usage.get("prompt_tokens", 0)), int(usage.get("completion_tokens", 0)),
+                              served_by=(r.headers.get("x-served-by") or "")[:64] or None)
         except (ValueError, KeyError, IndexError, TypeError) as e:
             raise GatewayError("gateway reply is not an OpenAI-style chat completion") from e
 
