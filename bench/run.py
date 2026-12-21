@@ -18,7 +18,7 @@ from pathlib import Path
 
 from bench.metrics import PRICES, STATS, Rec, cluster_bootstrap, paired_difference, summarize
 from bench.mock import MockProfile, ScriptedMockBackend
-from prreview.backends import Backend, CassetteBackend, GatewayBackend, RecordingBackend
+from prreview.backends import Backend, CassetteBackend, Completion, GatewayBackend, RecordingBackend
 from prreview.context import DictRepo, build_context
 from prreview.diffparse import parse_diff
 from prreview.engine import finalize, pr_text_warnings
@@ -47,6 +47,19 @@ CONFIGS: dict[str, tuple[NoiseConfig, bool]] = {
 }
 COMPARISONS = [("quiet", "verbose"), ("quiet", "quiet_no_filter"), ("quiet", "quiet_with_evidence")]
 PAIRED_METRICS = ["bug_found_rate", "verdict_accuracy", "comments_per_clean_pr", "precision", "false_block_rate"]
+
+
+class ServedByCounter:
+    """Counts which provider the gateway said answered each call (x-served-by), so a result shows who really answered."""
+
+    def __init__(self, inner: Backend) -> None:
+        self.inner = inner
+        self.counts: Counter[str] = Counter()
+
+    def complete(self, messages: list[dict], *, run_id: str, request_id: str) -> Completion:
+        c = self.inner.complete(messages, run_id=run_id, request_id=request_id)
+        self.counts[c.served_by or "unknown"] += 1
+        return c
 
 
 def git_sha() -> str:
@@ -136,10 +149,14 @@ def _cell(m: dict, pct: bool = True) -> str:
 
 
 def to_markdown(res: dict, meta: dict) -> str:
-    L = [f"# Bench results: {meta['name']}", "",
-         f"- label: **{meta['label']}**", f"- command: `{meta['command']}`", f"- date: {meta['date']}  git: {meta['git_sha']}",
+    L = [f"# Bench results: {meta['name']}", ""]
+    if meta["label"].startswith("REAL"):
+        L += ["> **STATUS: UNREVIEWED real-model run.** Read the results and the dropped findings yourself before you quote any number (docs/RUN-REAL.md).", ""]
+    L += [f"- label: **{meta['label']}**", f"- command: `{meta['command']}`", f"- date: {meta['date']}  git: {meta['git_sha']}",
          f"- PRs: {meta['n_prs']} ({meta['n_bug']} with a seeded bug, {meta['n_clean']} clean), seeds per PR: {meta['seeds']}, "
          f"bootstrap resamples: {meta['n_boot']} (resampling whole PRs; 95% intervals in brackets)", ""]
+    if meta.get("served_by"):
+        L += [f"- providers that answered (x-served-by, number of calls): `{json.dumps(meta['served_by'])}`", ""]
     if meta.get("mock_profile"):
         L += ["Assumed behaviour of the mock reviewer (these are inputs, not findings): `" + json.dumps(meta["mock_profile"]) + "`", ""]
     L += [f"Price config for cost (placeholder, not a quote): `{json.dumps(PRICES)}`", "",
@@ -176,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--data", default=str(ROOT / "bench" / "data"))
     ap.add_argument("--cassette"), ap.add_argument("--record")
-    ap.add_argument("--gateway", default="http://localhost:8000"), ap.add_argument("--tenant", default="pr-review-bench")
+    ap.add_argument("--gateway", default="http://localhost:8000"), ap.add_argument("--tenant", default="pr-review-bench"), ap.add_argument("--feature", default="pr-review")
     ap.add_argument("--out", required=True, help="writes <out>.json and <out>.md")
     ap.add_argument("--boot", type=int, default=2000)
     ap.add_argument("--name", default=None)
@@ -196,8 +213,10 @@ def main(argv: list[str] | None = None) -> int:
             return 2
     profile: MockProfile | None = None
     profile_dict: dict | None = None
+    counter: ServedByCounter | None = None
     if a.mode == "gateway":
-        backend: Backend = GatewayBackend(a.gateway, tenant=a.tenant)
+        counter = ServedByCounter(GatewayBackend(a.gateway, tenant=a.tenant, feature=a.feature))
+        backend: Backend = counter
         label = "REAL reviewer through the gateway (not simulated)"
     else:
         if a.mode == "replay":
@@ -219,6 +238,7 @@ def main(argv: list[str] | None = None) -> int:
     meta = {"name": a.name or Path(a.out).name, "label": label, "command": "python -m bench.run " + " ".join(argv if argv is not None else sys.argv[1:]),
             "date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "git_sha": git_sha(), "n_prs": len(prs), "n_bug": n_bug, "n_clean": len(prs) - n_bug,
             "seeds": len(seeds), "n_boot": a.boot, "mock_profile": profile_dict if a.mode != "gateway" else None,
+            "served_by": dict(counter.counts) if counter else None,
             "caveat": ("These numbers describe the harness and the noise-control mechanism under the assumed mock behaviour above. They do NOT say how any real model "
                        "reviews code. Latency is the in-process time of the mock and the pipeline, not a model's latency." if a.mode != "gateway" else
                        "A real run: one model, one gateway, one set of 36 small synthetic PRs. Treat it as one data point.")}

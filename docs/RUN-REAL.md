@@ -1,12 +1,33 @@
 # Running it for real (you run these; nothing here was ever run against a real model)
 
-Everything in `docs/results/` is simulated. This page is how you replace "simulated" with a measured number for **your** model.
+Everything in `docs/results/` (except a folder `docs/results/real/` that YOU create by running this) is simulated. This page is how you replace "simulated" with a measured number for **your** model.
 I (the assistant that built this) never called a real provider, never read a `.env`, and did not start your gateway.
 
-## 0. What this costs and what it sends
-- `python -m bench.run --mode gateway` sends the 36 synthetic PRs (small Python snippets written by `bench/generate.py`, nothing of yours) to **your gateway**, and the gateway sends them to **your provider**.
-- It prints a plan first and does nothing until you add `--yes`. Calls = PRs x seeds x 2 (each PR is reviewed plain and with test evidence), plus at most one retry per call.
-- Start with `--limit 6 --seeds 1` (12 calls). Look at the cost in your gateway's own accounting before scaling up. Token sizes: see `tokens_per_pr` in `docs/results/bench-mock.md` (estimated as characters / 4; real tokenizers differ).
+## 0. The short version
+
+```bash
+export GATEWAY_URL=https://your-gateway.example      # base URL only
+export GATEWAY_API_KEY=...                           # same key your gateway expects; never put it in a file in this repo
+scripts/run_real_bench.sh --limit 6 --seeds 1        # prints the plan, asks y/N, then makes 12 real calls
+```
+Output goes to `docs/results/real/bench-real-<UTC time>-l6-s1.{md,json}` (and a `.cassette.jsonl` of the replies). It never touches the simulated files.
+The Markdown starts with **"STATUS: UNREVIEWED real-model run"** and the label **"REAL reviewer through the gateway (not simulated)"**, and lists which providers answered (`x-served-by`).
+
+### What it costs and what it sends
+- It sends the first N of the 36 synthetic PRs (small Python snippets written by `bench/generate.py`, nothing of yours) to **your gateway**, which sends them to **your provider**.
+- Calls = PRs x seeds x 2 (each PR is reviewed plain and with test evidence), plus at most one retry per call. `--limit 6 --seeds 1` = **12 calls**.
+- Size: the simulated result estimates about 726 tokens per plain call and 813 with test evidence (characters / 4; a real tokenizer differs, and replies add output tokens). So 12 calls are on the order of 10k tokens. **cost = tokens x your model's price**; check your gateway's own accounting, the dollar figures in the mock result use placeholder prices.
+- Headers the script sends: `x-tenant: pr-reviewer`, `x-feature: review` (override with `REAL_TENANT` / `REAL_FEATURE` if your gateway uses other names).
+- The script refuses to run without `GATEWAY_URL` and `GATEWAY_API_KEY`, refuses to call when it is not interactive unless you pass `--yes`, and never prints the key.
+
+### You must review before you quote
+1. Open the `.md`. Read **"Why findings were dropped"**: are the `line_not_in_diff` / `quote_mismatch` drops really invented, or is the model citing lines correctly and the parser missing them?
+2. Open a few findings in the `.json` records and read them next to the PR. Do the cited lines match?
+3. With 6 PRs and 1 seed the intervals are very wide and the per-category table has 0-2 PRs per category. Treat it as a smoke test of the plumbing, not a measurement.
+4. Only after you have read it, decide what you may say. The honest sentence is: "On N synthetic PRs, one model, one run, on <date>, the bot did X (interval Y)". Do not mix these numbers with the simulated table, and do not quote any number you have not reviewed. Nothing in this repo claims a real-model number.
+5. If the first run looks sane, scale up in the section below.
+
+## Step by step (what the script wraps)
 
 ## 1. Start your gateway with a real provider
 In the gateway repo (its `.env` holds your keys; this project never reads it):
@@ -34,7 +55,7 @@ Read the comments yourself. Do the cited lines match? Are the dropped findings (
 .venv/bin/python -m bench.run --mode gateway --yes --seeds 3 --name real-s3 --out docs/results/bench-real-s3 --record bench/cassettes/real-s3.jsonl
 ```
 The result is labelled **"REAL reviewer through the gateway (not simulated)"** and carries the git SHA. Do not reuse the mock profile numbers for it: the result file has no mock profile in a real run.
-The gateway's own traces show the same calls under tenant `pr-review-bench`, feature `pr-review`, run id `pr-007-s1-plain`.
+Run by hand like this, the gateway's traces show tenant `pr-review-bench`, feature `pr-review`, run id `pr-007-s1-plain`; the script uses tenant `pr-reviewer`, feature `review` instead.
 
 ## 4. Turn the real run into a CI gate
 ```bash
