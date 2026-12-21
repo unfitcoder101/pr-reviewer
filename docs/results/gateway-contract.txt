@@ -1,0 +1,5 @@
+# Gateway contract, simulated (llm-gateway local, mock providers mock-a,mock-b only; no real provider, no .env keys), local machine
+date: 2026-12-22 01:51:57  pr-reviewer git: 209483c  llm-gateway git: 4719ba7 (not modified)
+$ RUN_LIVE_GATEWAY=1 .venv/bin/pytest tests/test_gateway_live.py -v
+========================= 7 passed, 1 warning in 5.09s =========================
+$ .venv/bin/pytest tests/test_web_gateway_failures.py -q  (in-process transport tests, always run)

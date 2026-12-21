@@ -7,5 +7,6 @@ Run output: `docs/results/browser-verify.txt`.
 2. `02-sample-last-selected.png`: a seeded sample chosen from the dropdown
 3. `03-prompt-injection-warning.png`: the injection sample, warning banner
 4. `04-oversize-diff-error.png`: oversize diff, clear client-side error
+5. `05-gateway-mode-served-by.png`: gateway mode (our scripted mock gateway, not the llm-gateway) showing the real-model label and "served by"
 
 **NOT tested:** Firefox, WebKit/Safari, mobile viewports and touch, any real (headed) Chrome profile, older browsers, screen readers, a page served over HTTPS from Render.

@@ -1,5 +1,5 @@
-# Browser verification, simulated (mock reviewer), local machine
-date: 2026-12-22 01:49:16  git: c43980f  playwright: 1.66.1
+# Browser verification, simulated (mock reviewer; gateway-mode step uses our scripted mock gateway), local machine
+date: 2026-12-22 01:51:48  git: 209483c  playwright: 1.66.1
 $ scripts/browser_check.sh
 browser: chromium 161.0.8219.4
 PASS  page loads, samples listed, limits shown  limits: 60000 bytes, 1500 lines, 100 reviews/min
@@ -13,7 +13,9 @@ PASS  injection sample: warning banner shown, text rendered as text
 PASS  injection sample: nothing in the page was injected as HTML
 PASS  oversize diff: clear error naming the limit  This diff is 70068 bytes; the limit is 60000 bytes. Paste a smaller diff.
 PASS  bench table renders with the simulated label
+PASS  gateway mode: wrong token shows a clear error  invalid bearer token
+PASS  gateway mode: UI shows the real-model label and who served it  reviewer: real model through the llm-gateway · served by: mock · 4 ms · request 8a0fd6bc
 PASS  no uncaught page errors
-PASS  no console errors or warnings
-RESULT: 13 passed, 0 failed
+PASS  no console errors or warnings (except the one 401 provoked on purpose)
+RESULT: 15 passed, 0 failed
 exit=0
