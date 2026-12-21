@@ -34,7 +34,7 @@ if [ "$QUICK" -eq 0 ]; then
   run "mypy" "${BIN:+$BIN/}mypy" prreview bench scripts
   run "tests + coverage >= 90" bash -c "${BIN:+$BIN/}coverage run -m pytest -q && ${BIN:+$BIN/}coverage report --fail-under=90 | tail -1"
   run "bench regression gate" "$PY" -m bench.gate --max-drop 0.03 --max-category-drop 0.15
-  dirty=$(git status --porcelain --untracked-files=no | wc -l | tr -d ' ')
+  dirty=$(git status --porcelain --untracked-files=no -- . ':!docs/results' | wc -l | tr -d ' ')   # saved check output in docs/results may be rewritten by this very run
   if [ "$dirty" = "0" ]; then row "git tree clean" PASS "nothing uncommitted"; else row "git tree clean" FAIL "$dirty uncommitted change(s): Render deploys what is pushed, not what is on disk"; fi
 fi
 
