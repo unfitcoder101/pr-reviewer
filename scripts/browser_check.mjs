@@ -77,8 +77,28 @@ await page.click('#benchbtn')
 await page.waitForSelector('#bench table')
 check('bench table renders with the simulated label', (await page.textContent('#bench')).includes('simulated'))
 
+// 6. gateway mode (a second server pointed at the local MOCK gateway): the UI shows who answered; a wrong token shows a clear error
+if (process.env.GATEWAY_UI_URL && process.env.OWNER_TOKEN) {
+  await page.goto(process.env.GATEWAY_UI_URL)
+  await page.waitForFunction(() => document.querySelectorAll('#sample option').length > 5)
+  await page.selectOption('#sample', 'pr-009')
+  await page.waitForFunction(() => document.getElementById('diff').value.startsWith('diff --git'))
+  await page.fill('#token', 'wrong-token-for-the-test')
+  await page.click('#go')
+  await page.waitForFunction(() => document.getElementById('error').textContent.length > 0)
+  check('gateway mode: wrong token shows a clear error', /invalid bearer token/.test(await page.textContent('#error')), await page.textContent('#error'))
+  await page.fill('#token', process.env.OWNER_TOKEN)
+  await page.click('#go')
+  await page.waitForSelector('#out:not([hidden])')
+  const who = await page.textContent('#reviewer')
+  check('gateway mode: UI shows the real-model label and who served it', who.includes('llm-gateway') && who.includes('served by: mock'), who)
+  await page.screenshot({ path: `${outDir}/05-gateway-mode-served-by.png`, fullPage: true })
+}
+
 check('no uncaught page errors', pageErrors.length === 0, pageErrors.join(' | '))
-check('no console errors or warnings', consoleMsgs.length === 0, consoleMsgs.join(' | '))
+// the browser itself logs the one 401 we provoked on purpose (wrong token); every other message counts
+const unexpected = consoleMsgs.filter((m, i, a) => !(process.env.GATEWAY_UI_URL && /status of 401/.test(m) && a.findIndex((x) => /status of 401/.test(x)) === i))
+check('no console errors or warnings (except the one 401 provoked on purpose)', unexpected.length === 0, unexpected.join(' | '))
 await browser.close()
 const failed = results.filter((r) => !r.ok).length
 console.log(`RESULT: ${results.length - failed} passed, ${failed} failed`)
