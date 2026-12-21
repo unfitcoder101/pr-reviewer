@@ -1,5 +1,5 @@
-# Deploy checks, simulated, mock reviewer, local machine (no deployment, no Docker)
-date: 2026-12-22 01:38:23  git: ccbcddd
+# Deploy checks, simulated, mock reviewer, local machine (nothing deployed)
+date: 2026-12-22 01:53:53  git: 441be79
 
 $ scripts/predeploy_check.sh
 == predeploy check ==
@@ -10,24 +10,11 @@ PASS  dockerfile PORT from env     PORT referenced
 PASS  render health check          /health
 PASS  dockerignore excludes .env   .env in .dockerignore
 PASS  env vars                     env var check: 0 problem(s)
-PASS  secret scan                  secret scan: 0 finding(s) in 117 tracked files
+PASS  secret scan                  secret scan: 0 finding(s) in 131 tracked files
 PASS  ruff                         All checks passed!
 PASS  mypy                         Success: no issues found in 36 source files
-PASS  tests + coverage >= 90       TOTAL                       1876     89    526     40    94%
+PASS  tests + coverage >= 90       TOTAL                       1881     89    528     40    94%
 PASS  bench regression gate        gate passed (replay only: no model was called)
 PASS  git tree clean               nothing uncommitted
-RESULT: all checks passed
-exit=0
-
-$ PORT=8123 python -m prreview.web  (local, mock) then:
-$ scripts/postdeploy_check.sh http://127.0.0.1:8123
-== postdeploy check: http://127.0.0.1:8123 ==
-PASS  health                             GET /health 200
-PASS  page                               GET / serves the demo page
-PASS  sample review returns findings     pr-009: 1 finding(s), verdict request_changes, reviewer mock
-PASS  oversize diff refused              HTTP 413 above 60000 bytes
-PASS  wrong origin refused               HTTP 403, no CORS headers
-PASS  no secret-looking strings          checked bodies and headers of 11 responses
-PASS  rate limit returns 429             429 with Retry-After on request 9 (limit 10/min)
 RESULT: all checks passed
 exit=0
