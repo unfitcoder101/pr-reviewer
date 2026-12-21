@@ -1,5 +1,5 @@
 # Docker verification, simulated, local machine (mock reviewer; nothing deployed)
-date: 2026-12-22 01:48:28  git: d968605  docker: 29.5.3
+date: 2026-12-22 01:52:52  git: 2dc8f57  docker: 29.5.3
 $ docker build -t prreview-demo:local .
 $ docker run -d -e PORT=9123 -p 9123:9123 prreview-demo:local
 user in container: uid=10001(app) gid=10001(app) groups=10001(app)
@@ -17,4 +17,4 @@ PASS  rate limit returns 429             429 with Retry-After on request 9 (limi
 RESULT: all checks passed
 exit=0
 container health: healthy
-image size: 49552157 bytes
+image size: 49552518 bytes
