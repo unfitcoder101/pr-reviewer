@@ -4,14 +4,14 @@ Status: **never deployed by me.** I did not push and did not run anything on Ren
 the post-deploy checks against both, the pre-deploy checks and a headless-Chromium check (see `docs/results/deploy-checks.txt`, `docker-verify.txt`, `browser-verify.txt`). Platform details below (free-tier sleep time, blueprint behaviour) are
 from general knowledge of Render and should be checked against Render's docs when you do it.
 
-The demo is one process (`python -m prreview.web`). By default it uses the **scripted mock reviewer: no model, no network, no cost**. It can use your llm-gateway
+The demo is one process (`python -m prreview.web`). By default it uses a **simulated reviewer (the deterministic rules baseline; a scripted mock is the other choice): no model, no network, no cost**. Every result is labelled `simulated`, `recorded` or `live`. It can use your llm-gateway
 only for a request that carries your bearer token (see "Real model mode").
 
 ## Settings (environment variables; the same names are in `render.yaml` and `prreview/web/config.py`)
 
 | Name | Secret | Default | What it does |
 |---|---|---|---|
-| `REVIEWER_BACKEND` | no | `mock` | `mock` or `gateway`. Gateway mode also needs the next three. |
+| `REVIEWER_BACKEND` | no | `mock` | `mock` (simulated reviewers only) or `gateway`. Gateway mode also needs the next three. |
 | `GATEWAY_URL` | no | empty | Base URL of your llm-gateway, e.g. `https://your-gateway.example` (no `/v1/...`). |
 | `GATEWAY_API_KEY` | **yes** | empty | The key your gateway expects. |
 | `DEMO_BEARER_TOKEN` | **yes** | empty | A long random string you invent. A request with `Authorization: Bearer <it>` may use gateway mode. Public visitors cannot. |
@@ -58,7 +58,7 @@ scripts/postdeploy_check.sh http://localhost:8000
 
 Only if you want to show a real model yourself. Visitors never trigger it.
 1. In Render set `REVIEWER_BACKEND=gateway`, `GATEWAY_URL`, `GATEWAY_API_KEY`, `DEMO_BEARER_TOKEN` (a long random string).
-2. Redeploy. Everyone still gets the mock by default.
+2. Redeploy. Everyone still gets a simulated reviewer by default.
 3. In the page, paste the token into **Owner token**; the request then carries `Authorization: Bearer ...` and goes to your gateway with headers `x-tenant: pr-reviewer`, `x-feature: review`.
    The response and the page show which provider answered (the gateway's `x-served-by`).
 4. Rate limit and daily cap apply to your requests too. A wrong token gets 401; a right token with the gateway not configured gets 503; a gateway failure gets 502 (without the URL or key in the message).
@@ -89,4 +89,4 @@ Only if you want to show a real model yourself. Visitors never trigger it.
 
 ## After the deploy: what you may claim
 
-"A public demo of the PR reviewer, running a scripted mock reviewer, with abuse limits, deployed at <url>, checked by `scripts/postdeploy_check.sh` on <date>." Nothing about model quality: the numbers shown by `/bench` are simulated and say so.
+"A public demo of the PR reviewer, running a simulated rules-baseline reviewer (no model), with abuse limits, deployed at <url>, checked by `scripts/postdeploy_check.sh` on <date>." Nothing about model quality: the numbers shown by `/bench` are simulated and say so.

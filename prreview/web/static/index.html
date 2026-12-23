@@ -22,16 +22,22 @@
   .tag { font-size: 12px; font-weight: 600; text-transform: uppercase; } .meta { color: var(--muted); font-size: 13px; }
   pre { margin: 6px 0 0; padding: 6px 8px; background: #fff; border: 1px solid var(--line); border-radius: 4px; overflow-x: auto; font-size: 12.5px; }
   table { border-collapse: collapse; width: 100%; font-size: 13px; } th, td { border-bottom: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+  .mode { display: inline-block; padding: 2px 10px; border-radius: 4px; font-weight: 700; font-size: 13px; letter-spacing: .03em; text-transform: uppercase; border: 1px solid; }
+  .mode-simulated { color: #475467; background: #f2f4f7; } .mode-recorded { color: #175cd3; background: #eff8ff; } .mode-live { color: #067647; background: #ecfdf3; }
   .err { color: var(--high); font-weight: 600; } [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <h1>prreview demo</h1>
 <p class="sub">Paste a unified diff or pick a sample PR. Findings must cite a real changed line; everything else is dropped, and the drops are listed.</p>
-<div class="banner" id="banner">The default reviewer here is a <b>scripted mock, not a real model</b>. It knows the seeded bug in the sample PRs; on a diff you paste it can only produce noise for the filter to remove. Results are labelled in every response.</div>
+<div class="banner" id="banner">Every result below is labelled with exactly one mode.
+<b>simulated</b>: no model ran; the default is a small <b>rules baseline</b> (seven fixed checks such as SQL built by string concatenation, hardcoded secrets, <code>eval</code>), and the other choice is a scripted mock.
+<b>recorded</b>: saved output of a real model from a file (none exists yet).
+<b>live</b>: through the gateway, only with the owner's token.</div>
 
 <div class="row">
   <label>Sample PR <select id="sample"><option value="">(choose…)</option></select></label>
+  <label>Reviewer <select id="reviewerchoice"><option value="rules">rules baseline (simulated, default)</option><option value="mock">scripted mock (simulated)</option></select></label>
   <label>Mode <select id="mode"><option value="quiet">quiet (default)</option><option value="verbose">verbose</option></select></label>
   <label>Owner token (optional) <input id="token" type="password" autocomplete="off" placeholder="real-model mode"></label>
 </div>
@@ -40,7 +46,7 @@
 
 <div id="out" hidden>
   <h2>Verdict</h2>
-  <div><span class="verdict" id="verdict"></span> <span id="reason"></span></div>
+  <div><span class="mode" id="modebadge"></span> <span class="verdict" id="verdict"></span> <span id="reason"></span></div>
   <div class="meta" id="reviewer"></div>
   <div id="warnings"></div>
   <h2>Findings (<span id="nfind">0</span>)</h2>
@@ -49,6 +55,11 @@
   <div class="meta" id="supcounts"></div>
   <table id="suptable"><thead><tr><th>where</th><th>category</th><th>why it was dropped</th></tr></thead><tbody></tbody></table>
 </div>
+
+<h2>Recorded runs (saved output of a real model)</h2>
+<div class="meta" id="recnote">Loading…</div>
+<div class="row" id="recrow" hidden><label>Run <select id="recrun"></select></label><label>Case <select id="reccase"></select></label><button id="recgo">Show recorded result</button></div>
+<div class="banner" id="recwarn" hidden></div>
 
 <h2>Saved bench results</h2>
 <div class="row"><button id="benchbtn">Load /bench</button></div>
@@ -63,33 +74,56 @@ async function api(path, opts) {
   return body;
 }
 let LIM = null;
+function clearResult() { $('out').hidden = true; $('findings').replaceChildren(); $('warnings').replaceChildren(); $('suptable').querySelector('tbody').replaceChildren(); $('verdict').textContent = ''; $('reason').textContent = ''; $('reviewer').textContent = ''; $('modebadge').textContent = ''; }
+function fail(msg) { clearResult(); $('error').textContent = msg; }              // an error never leaves the previous result on screen
 async function init() {
   try {
     const h = await api('/health'); LIM = h.limits;
     $('limits').textContent = 'limits: ' + h.limits.max_diff_bytes + ' bytes, ' + h.limits.max_diff_lines + ' lines, ' + h.limits.rate_limit_per_minute + ' reviews/min';
     (await api('/samples')).samples.forEach(s => { const o = el('option', '', s.id + ' · ' + s.title); o.value = s.id; $('sample').appendChild(o); });
-  } catch (e) { $('error').textContent = e.message; }
+  } catch (e) { fail(e.message); }
+  try { await initRecorded(); } catch (e) { $('recnote').textContent = 'Could not load recorded runs: ' + e.message; }
 }
+let REC = [];
+async function initRecorded() {
+  const j = await api('/recorded'); REC = j.runs;
+  if (!REC.length) { $('recnote').textContent = 'No recorded run exists yet. A recorded run is saved output of a real model, made by running scripts/run_real_bench.sh (docs/RUN-REAL.md). Nothing here is recorded until then.'; return; }
+  $('recnote').textContent = REC.length + ' recorded run(s).'; $('recrow').hidden = false;
+  REC.forEach(r => { const o = el('option', '', r.id + ' · ' + r.model + ' · ' + r.date + (r.reviewed ? '' : ' · UNREVIEWED')); o.value = r.id; $('recrun').appendChild(o); });
+  $('recrun').onchange = fillCases; await fillCases();
+}
+async function fillCases() {
+  const run = REC.find(r => r.id === $('recrun').value); $('reccase').replaceChildren();
+  $('recwarn').hidden = !run || run.reviewed; if (run && !run.reviewed) $('recwarn').textContent = 'UNREVIEWED: nobody has read this recorded run yet. Do not quote it.';
+  try { const d = await api('/recorded/' + encodeURIComponent($('recrun').value)); d.cases.forEach(c => { const o = el('option', '', c.case_id + ' · ' + c.title); o.value = c.case_id; $('reccase').appendChild(o); }); } catch (e) { fail(e.message); }
+}
+$('recgo').onclick = async () => {
+  $('error').textContent = '';
+  try { const r = await api('/recorded/' + encodeURIComponent($('recrun').value) + '/' + encodeURIComponent($('reccase').value)); $('diff').value = r.diff; show(r); }
+  catch (e) { fail(e.message); }
+};
 $('sample').onchange = async () => {
   if (!$('sample').value) return;
-  try { $('diff').value = (await api('/samples/' + encodeURIComponent($('sample').value))).diff; $('error').textContent = ''; } catch (e) { $('error').textContent = e.message; }
+  try { $('diff').value = (await api('/samples/' + encodeURIComponent($('sample').value))).diff; $('error').textContent = ''; } catch (e) { fail(e.message); }
 };
 $('go').onclick = async () => {
-  $('error').textContent = ''; $('go').disabled = true;
+  $('error').textContent = ''; clearResult(); $('go').disabled = true;
   const text = $('diff').value, nBytes = new TextEncoder().encode(text).length, nLines = text.replace(/\n$/, '').split('\n').length;
-  if (LIM && nBytes > LIM.max_diff_bytes) { $('error').textContent = 'This diff is ' + nBytes + ' bytes; the limit is ' + LIM.max_diff_bytes + ' bytes. Paste a smaller diff.'; $('go').disabled = false; return; }
-  if (LIM && nLines > LIM.max_diff_lines) { $('error').textContent = 'This diff has ' + nLines + ' lines; the limit is ' + LIM.max_diff_lines + ' lines. Paste a smaller diff.'; $('go').disabled = false; return; }
+  if (LIM && nBytes > LIM.max_diff_bytes) { fail('This diff is ' + nBytes + ' bytes; the limit is ' + LIM.max_diff_bytes + ' bytes. Paste a smaller diff.'); $('go').disabled = false; return; }
+  if (LIM && nLines > LIM.max_diff_lines) { fail('This diff has ' + nLines + ' lines; the limit is ' + LIM.max_diff_lines + ' lines. Paste a smaller diff.'); $('go').disabled = false; return; }
   const headers = { 'content-type': 'application/json' };
   if ($('token').value) headers.authorization = 'Bearer ' + $('token').value;
-  try { show(await api('/review', { method: 'POST', headers, body: JSON.stringify({ diff: $('diff').value, mode: $('mode').value }) })); }
-  catch (e) { $('error').textContent = e.message; $('out').hidden = true; }
+  try { show(await api('/review', { method: 'POST', headers, body: JSON.stringify({ diff: $('diff').value, mode: $('mode').value, reviewer: $('reviewerchoice').value }) })); }
+  catch (e) { fail(e.message); }
   $('go').disabled = false;
 };
 function show(r) {
   $('out').hidden = false;
   const v = $('verdict'); v.textContent = r.verdict ? r.verdict.replace('_', ' ') : 'no verdict'; v.className = 'verdict v-' + (r.verdict || 'none');
   $('reason').textContent = r.reason;
-  $('reviewer').textContent = 'reviewer: ' + r.reviewer.label + ' · served by: ' + (r.reviewer.served_by || 'n/a') + ' · ' + r.elapsed_ms + ' ms · request ' + r.request_id;
+  const mb = $('modebadge'); mb.textContent = r.reviewer.mode; mb.className = 'mode mode-' + r.reviewer.mode;
+  $('reviewer').textContent = r.reviewer.label + (r.elapsed_ms !== undefined ? ' · ' + r.elapsed_ms + ' ms · request ' + r.request_id : '');
+  if (r.reviewer.mode === 'recorded' && r.raw_reply) $('reviewer').textContent += ' · model reply: ' + r.raw_reply.slice(0, 300) + (r.raw_reply.length > 300 ? '…' : '');
   $('warnings').replaceChildren(...r.warnings.map(w => el('div', 'banner', 'warning: ' + w)));
   $('nfind').textContent = r.findings.length;
   $('findings').replaceChildren(...r.findings.map(f => {

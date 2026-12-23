@@ -29,9 +29,15 @@ await page.click('#go')
 await page.waitForSelector('#out:not([hidden])')
 check('pasted diff: verdict renders', (await page.textContent('#verdict')).trim() === 'request changes', await page.textContent('#verdict'))
 check('pasted diff: finding with file:line and why renders', (await page.textContent('#findings')).includes('stock_db.py:11') && (await page.locator('#findings .card').count()) >= 1)
-check('pasted diff: reviewer is labelled as the mock', (await page.textContent('#reviewer')).includes('simulated') && (await page.textContent('#reviewer')).includes('served by: mock'))
-check('pasted diff: suppression log has rows', (await page.locator('#suptable tbody tr').count()) >= 1)
+check('pasted diff: result is labelled simulated, rules baseline', (await page.textContent('#modebadge')) === 'simulated' && (await page.textContent('#reviewer')).includes('rules baseline'))
 await page.screenshot({ path: `${outDir}/01-pasted-diff-bug-found.png`, fullPage: true })
+// the scripted mock (also simulated) is the one that produces noise for the suppression log to show
+await page.selectOption('#reviewerchoice', 'mock')
+await page.click('#go')
+await page.waitForFunction(() => document.getElementById('reviewer').textContent.includes('scripted mock'))
+check('scripted mock: labelled simulated and the suppression log has rows', (await page.textContent('#modebadge')) === 'simulated' && (await page.locator('#suptable tbody tr').count()) >= 1)
+await page.selectOption('#reviewerchoice', 'rules')
+check('recorded section says no recorded run exists yet', (await page.textContent('#recnote')).includes('No recorded run exists yet'))
 
 // 2. pick a seeded sample (a clean one) from the dropdown
 const options = await page.$$eval('#sample option', (os) => os.map((o) => ({ v: o.value, t: o.textContent })))
@@ -70,6 +76,7 @@ await page.click('#go')
 await page.waitForFunction(() => document.getElementById('error').textContent.length > 0)
 const err = await page.textContent('#error')
 check('oversize diff: clear error naming the limit', /limit is 60000 bytes/.test(err), err)
+check('oversize diff: the previous result is cleared, not left on screen', await page.locator('#out').isHidden() && (await page.locator('#findings .card').count()) === 0)
 await page.screenshot({ path: `${outDir}/04-oversize-diff-error.png`, fullPage: true })
 
 // 5. /bench loads
@@ -91,7 +98,8 @@ if (process.env.GATEWAY_UI_URL && process.env.OWNER_TOKEN) {
   await page.click('#go')
   await page.waitForSelector('#out:not([hidden])')
   const who = await page.textContent('#reviewer')
-  check('gateway mode: UI shows the real-model label and who served it', who.includes('llm-gateway') && who.includes('served by: mock'), who)
+  const badge = await page.textContent('#modebadge')
+  check('gateway mode: UI says "live, via gateway, provider: mock" and never "real model"', badge === 'live' && who.includes('via gateway, provider: mock') && !/real model/i.test(who), badge + ' / ' + who)
   await page.screenshot({ path: `${outDir}/05-gateway-mode-served-by.png`, fullPage: true })
 }
 

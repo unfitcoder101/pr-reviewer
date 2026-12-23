@@ -24,10 +24,12 @@ from prreview.diffparse import parse_diff
 from prreview.engine import finalize, pr_text_warnings
 from prreview.noise import NoiseConfig
 from prreview.reviewer import Reviewer
+from prreview.rules import RulesBackend
 from prreview.sanitize import injection_findings
 from prreview.schema import Finding
 
 ROOT = Path(__file__).resolve().parent.parent
+RULES_LABEL = "rules baseline, simulated (deterministic regex rules, no model)"
 LOCATION_TOLERANCE = 2          # a comment "finds" the bug if it cites the bug's file within +-2 lines
 
 
@@ -189,7 +191,7 @@ def to_markdown(res: dict, meta: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="bench.run")
-    ap.add_argument("--mode", choices=["mock", "replay", "gateway"], default="mock")
+    ap.add_argument("--mode", choices=["mock", "replay", "rules", "gateway"], default="mock")
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--data", default=str(ROOT / "bench" / "data"))
     ap.add_argument("--cassette"), ap.add_argument("--record")
@@ -219,7 +221,10 @@ def main(argv: list[str] | None = None) -> int:
         backend: Backend = counter
         label = "REAL reviewer through the gateway (not simulated)"
     else:
-        if a.mode == "replay":
+        if a.mode == "rules":
+            backend = RulesBackend()
+            label = RULES_LABEL
+        elif a.mode == "replay":
             backend = CassetteBackend(a.cassette)
             label = "simulated, mock reviewer (replayed from a recorded cassette)"
         else:
@@ -239,8 +244,12 @@ def main(argv: list[str] | None = None) -> int:
             "date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "git_sha": git_sha(), "n_prs": len(prs), "n_bug": n_bug, "n_clean": len(prs) - n_bug,
             "seeds": len(seeds), "n_boot": a.boot, "mock_profile": profile_dict if a.mode != "gateway" else None,
             "served_by": dict(counter.counts) if counter else None,
-            "caveat": ("These numbers describe the harness and the noise-control mechanism under the assumed mock behaviour above. They do NOT say how any real model "
-                       "reviews code. Latency is the in-process time of the mock and the pipeline, not a model's latency." if a.mode != "gateway" else
+            "caveat": (("The rules baseline is seven fixed regular expressions run on the added lines. It is not a model and it is not tuned on these PRs; it shows what "
+                        "a model has to beat. The rules and the 36 PRs were written by the same author in the same repo, so the seeded bugs look like what the rules look for: "
+                        "a high number on the matching kinds says the rules work as written, not that they generalise. Deterministic, so one seed is the whole result. "
+                        "Latency is in-process time." if a.mode == "rules" else
+                        "These numbers describe the harness and the noise-control mechanism under the assumed mock behaviour above. They do NOT say how any real model "
+                        "reviews code. Latency is the in-process time of the mock and the pipeline, not a model's latency.") if a.mode != "gateway" else
                        "A real run: one model, one gateway, one set of 36 small synthetic PRs. Treat it as one data point.")}
     res["meta"] = meta
     Path(a.out + ".json").write_text(json.dumps(res, indent=1) + "\n")

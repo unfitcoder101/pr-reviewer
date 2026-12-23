@@ -37,8 +37,8 @@ if [ "$code" = "200" ] && grep -q '<textarea' "$T/page"; then row "page" PASS "G
 code=$(req "$T/samples" "$URL/samples"); SID=$(jget "$T/samples" 'd["samples"][0]["id"]')
 code=$(req "$T/review" -X POST -H 'content-type: application/json' -d "{\"sample_id\": \"$SID\"}" "$URL/review")
 if [ "$code" = "429" ]; then ra=$(grep -i '^retry-after' "$T/review.h" | tr -dc '0-9'); sleep "${ra:-60}"; code=$(req "$T/review" -X POST -H 'content-type: application/json' -d "{\"sample_id\": \"$SID\"}" "$URL/review"); fi
-n=$(jget "$T/review" 'len(d["findings"])'); who=$(jget "$T/review" 'd["reviewer"]["backend"]')
-if [ "$code" = "200" ] && [ "${n:-0}" -ge 1 ] && [ "$who" = "mock" ]; then row "sample review returns findings" PASS "$SID: $n finding(s), verdict $(jget "$T/review" 'd["verdict"]'), reviewer $who"; else row "sample review returns findings" FAIL "HTTP $code, findings=${n:-?}, reviewer=${who:-?}"; fi
+n=$(jget "$T/review" 'len(d["findings"])'); who=$(jget "$T/review" 'd["reviewer"]["backend"]'); md=$(jget "$T/review" 'd["reviewer"]["mode"]')
+if [ "$code" = "200" ] && [ "${n:-0}" -ge 1 ] && [ "$who" = "rules" ] && [ "$md" = "simulated" ]; then row "sample review returns findings" PASS "$SID: $n finding(s), verdict $(jget "$T/review" 'd["verdict"]'), reviewer $who ($md)"; else row "sample review returns findings" FAIL "HTTP $code, findings=${n:-?}, reviewer=${who:-?}"; fi
 
 # 4. oversize diff refused (a body bigger than the byte limit)
 "$PY" - "$MAXB" "$T/big.json" <<'PYEOF'

@@ -1,21 +1,22 @@
-# Browser verification, simulated (mock reviewer; gateway-mode step uses our scripted mock gateway), local machine
-date: 2026-12-22 01:51:48  git: 209483c  playwright: 1.66.1
+# Browser verification, simulated (rules baseline default; scripted mock choice; gateway-mode step uses our scripted mock gateway), local machine
+date: 2026-12-22 03:08:40  git: 344a32e  playwright: 1.66.1
 $ scripts/browser_check.sh
 browser: chromium 161.0.8219.4
 PASS  page loads, samples listed, limits shown  limits: 60000 bytes, 1500 lines, 100 reviews/min
 PASS  pasted diff: verdict renders  request changes
 PASS  pasted diff: finding with file:line and why renders
-PASS  pasted diff: reviewer is labelled as the mock
-PASS  pasted diff: suppression log has rows
+PASS  pasted diff: result is labelled simulated, rules baseline
+PASS  scripted mock: labelled simulated and the suppression log has rows
+PASS  recorded section says no recorded run exists yet
 PASS  sample pr-005: verdict renders  approve
 PASS  all samples render; both verdict kinds seen  request changes / approve
 PASS  injection sample: warning banner shown, text rendered as text
 PASS  injection sample: nothing in the page was injected as HTML
 PASS  oversize diff: clear error naming the limit  This diff is 70068 bytes; the limit is 60000 bytes. Paste a smaller diff.
+PASS  oversize diff: the previous result is cleared, not left on screen
 PASS  bench table renders with the simulated label
 PASS  gateway mode: wrong token shows a clear error  invalid bearer token
-PASS  gateway mode: UI shows the real-model label and who served it  reviewer: real model through the llm-gateway · served by: mock · 4 ms · request 8a0fd6bc
+PASS  gateway mode: UI says "live, via gateway, provider: mock" and never "real model"  live / live, via gateway, provider: mock · 2 ms · request 015e5f57
 PASS  no uncaught page errors
 PASS  no console errors or warnings (except the one 401 provoked on purpose)
-RESULT: 15 passed, 0 failed
-exit=0
+RESULT: 17 passed, 0 failed

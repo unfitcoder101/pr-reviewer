@@ -77,7 +77,7 @@ def test_every_sample_reviews_and_seeded_bug_samples_are_caught_by_the_demo_mock
     c = make(max_diff_bytes=60000)
     verdicts = {}
     for i in c.get("/samples").json()["samples"]:
-        r = c.post("/review", json={"sample_id": i["id"]})
+        r = c.post("/review", json={"sample_id": i["id"], "reviewer": "mock"})
         assert r.status_code == 200, r.text
         verdicts[i["id"]] = r.json()
     assert {v["verdict"] for v in verdicts.values()} == {"request_changes", "approve"}
@@ -85,12 +85,35 @@ def test_every_sample_reviews_and_seeded_bug_samples_are_caught_by_the_demo_mock
     assert bug["findings"] and bug["findings"][0]["why"] and bug["suppression_log"]["total"] >= 1
 
 
-def test_review_response_shape_and_default_reviewer_is_the_labelled_mock():
+def test_review_response_shape_and_default_reviewer_is_the_rules_baseline_labelled_simulated():
     r = post(make()).json()
-    assert r["reviewer"]["backend"] == "mock" and "simulated" in r["reviewer"]["label"] and r["reviewer"]["served_by"] == "mock"
+    assert r["reviewer"]["mode"] == "simulated" and r["reviewer"]["backend"] == "rules" and r["reviewer"]["served_by"] == "rules"
+    assert r["reviewer"]["label"].startswith("simulated") and "no model" in r["reviewer"]["label"]
     for key in ("verdict", "reason", "findings", "suppression_log", "warnings", "request_id", "elapsed_ms"):
         assert key in r
     assert {"total", "counts", "entries"} <= set(r["suppression_log"])
+
+
+def test_the_scripted_mock_is_still_available_and_is_labelled_simulated_too():
+    r = post(make(), reviewer="mock").json()
+    assert r["reviewer"]["mode"] == "simulated" and r["reviewer"]["backend"] == "mock" and "not a model" in r["reviewer"]["label"]
+
+
+def test_the_default_reviewer_finds_a_real_pattern_on_a_pasted_diff_and_cites_the_changed_line():
+    d = ("diff --git a/db.py b/db.py\n--- a/db.py\n+++ b/db.py\n@@ -1,2 +1,3 @@\n def find(conn, name):\n"
+         "+    return conn.execute(\"SELECT id FROM users WHERE name = '\" + name + \"'\")\n     pass\n")
+    r = post(make(), diff=d).json()
+    assert r["verdict"] == "request_changes" and [(f["file"], f["line"]) for f in r["findings"]] == [("db.py", 2)]
+    assert "SQL" in r["findings"][0]["why"]
+
+
+def test_an_unknown_reviewer_name_is_a_422():
+    assert post(make(), reviewer="gpt").status_code == 422
+
+
+def test_health_lists_the_three_modes_and_the_rules_default():
+    h = make().get("/health").json()
+    assert h["default_reviewer"] == "rules" and h["modes"] == ["simulated", "recorded", "live"] and h["recorded_runs"] == 0
 
 
 def test_bad_inputs_are_refused_with_clear_errors():
@@ -110,7 +133,7 @@ def test_public_requests_never_reach_the_gateway_even_when_it_is_configured():
     calls: list = []
     c = make(transport=gw_transport(calls), **GW)
     r = post(c)
-    assert r.status_code == 200 and r.json()["reviewer"]["backend"] == "mock" and calls == []
+    assert r.status_code == 200 and r.json()["reviewer"]["mode"] == "simulated" and calls == []
 
 
 def test_valid_bearer_token_uses_the_gateway_with_headers_timeout_and_shows_who_served():
@@ -119,6 +142,7 @@ def test_valid_bearer_token_uses_the_gateway_with_headers_timeout_and_shows_who_
     r = post(c, headers={"authorization": "Bearer owner-token-bbbb2222"})
     body = r.json()
     assert r.status_code == 200 and body["reviewer"]["backend"] == "gateway" and body["reviewer"]["served_by"] == "groq"
+    assert body["reviewer"]["mode"] == "live" and body["reviewer"]["label"] == "live, via gateway, provider: groq"
     assert body["verdict"] == "request_changes" and body["findings"][0]["why"] == "Divides by zero."
     h = calls[0].headers
     assert h["x-tenant"] == "pr-reviewer" and h["x-feature"] == "review" and h["authorization"] == "Bearer gw-key-aaaa1111"
@@ -282,3 +306,34 @@ def test_bench_returns_saved_results_without_the_raw_records_and_with_the_label(
 def test_bench_is_404_when_nothing_was_saved(tmp_path):
     app = create_app(Settings(), root=tmp_path, clock=Clock())
     assert TestClient(app).get("/bench").status_code == 404
+
+
+def test_a_mock_provider_behind_the_gateway_is_never_called_a_real_model():
+    def handler(req):
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"findings": []}'}}], "usage": {}}, headers={"x-served-by": "mock-a"})
+    c = make(transport=httpx.MockTransport(handler), **GW)
+    r = post(c, headers={"authorization": "Bearer owner-token-bbbb2222"}).json()
+    label = r["reviewer"]["label"]
+    assert r["reviewer"]["mode"] == "live" and label == "live, via gateway, provider: mock-a"
+    assert "real model" not in label.lower() and "real model" not in json.dumps(r).lower()
+
+
+def test_every_response_carries_exactly_one_of_the_three_modes():
+    c = make(**GW, transport=gw_transport([]))
+    seen = {post(c).json()["reviewer"]["mode"], post(c, reviewer="mock").json()["reviewer"]["mode"],
+            post(c, headers={"authorization": "Bearer owner-token-bbbb2222"}).json()["reviewer"]["mode"]}
+    assert seen == {"simulated", "live"}
+
+
+def test_the_page_names_the_three_modes_clears_a_result_on_error_and_never_says_real_model():
+    page = make().get("/").text
+    for word in ("simulated", "recorded", "live", "rules baseline", "modebadge", "function fail(", "clearResult()"):
+        assert word in page
+    assert "real-model label" not in page and "served by: " not in page and "real model through" not in page
+    assert page.count("$('out').hidden = true") == 1          # only inside clearResult: every error path goes through fail()
+
+
+def test_every_element_id_in_the_page_is_unique():
+    import re
+    ids = re.findall(r'\sid="([^"]+)"', make().get("/").text)
+    assert len(ids) == len(set(ids)), sorted({i for i in ids if ids.count(i) > 1})

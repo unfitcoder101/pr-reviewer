@@ -1,7 +1,9 @@
 """The public demo: one FastAPI process. POST /review, GET /health, GET /bench, GET /samples, GET / (one static page).
 
-Default reviewer = the scripted mock (no model, no network). Real-model mode needs THREE server settings (REVIEWER_BACKEND=gateway,
-GATEWAY_URL, GATEWAY_API_KEY) AND the request must carry the owner's bearer token (DEMO_BEARER_TOKEN). Anything else gets the mock.
+Every result carries exactly one mode: "simulated" (the rules baseline, the default, or the scripted mock; no model either way),
+"recorded" (saved output of a real model; none ships yet) or "live" (through the gateway). Live needs THREE server settings
+(REVIEWER_BACKEND=gateway, GATEWAY_URL, GATEWAY_API_KEY) AND the request must carry the owner's bearer token (DEMO_BEARER_TOKEN).
+Anything else gets a simulated reviewer. A live label names the provider that answered (x-served-by), never "real model".
 Run: python -m prreview.web   (PORT from the environment)."""
 from __future__ import annotations
 
@@ -30,16 +32,20 @@ from prreview.backends import Backend, Completion, GatewayBackend
 from prreview.diffparse import parse_diff
 from prreview.engine import review_diff
 from prreview.noise import NoiseConfig
+from prreview.rules import RulesBackend
 
 from .config import Settings, load_settings
 from .limits import DailyCap, RateLimiter
 from .present import present
+from .recorded import load_recorded
 from .samples import load_samples
 
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = Path(__file__).resolve().parent / "static"
 log = logging.getLogger("prreview.web")
-MOCK_LABEL = "simulated, scripted mock reviewer (not a real model)"
+MOCK_LABEL = "simulated: scripted mock (not a model)"
+RULES_LABEL = "simulated: rules baseline (deterministic rules, no model)"
+MODES = ("simulated", "recorded", "live")
 CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'"
 
 
@@ -49,6 +55,7 @@ class ReviewRequest(BaseModel):
     title: str = Field("", max_length=300)
     body: str = Field("", max_length=2000)
     mode: Literal["quiet", "verbose"] = "quiet"
+    reviewer: Literal["rules", "mock"] = "rules"                 # which simulated reviewer; ignored when a valid owner token asks for the gateway
 
 
 class RedactFilter(logging.Filter):
@@ -97,6 +104,9 @@ def create_app(settings: Settings | None = None, *, root: Path | None = None, cl
     logging.getLogger("httpx").setLevel(logging.WARNING)                  # httpx logs every request URL at INFO; the gateway URL stays out of logs
     logging.getLogger("httpcore").setLevel(logging.WARNING)
     bench_cache: dict[str, dict] = {}
+    recorded, recorded_problems = load_recorded(root / "docs" / "results" / "recorded")
+    for problem in recorded_problems:
+        log.warning("recorded file skipped: %s", problem)
 
     app = FastAPI(title="prreview demo", docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(CORSMiddleware, allow_origins=st.allowed_origins, allow_methods=["GET", "POST", "OPTIONS"],
@@ -135,7 +145,8 @@ def create_app(settings: Settings | None = None, *, root: Path | None = None, cl
 
     @app.get("/health")
     def health() -> dict:
-        return {"ok": True, "default_reviewer": "mock", "gateway_available": st.gateway_ready,
+        return {"ok": True, "default_reviewer": "rules", "modes": list(MODES), "gateway_available": st.gateway_ready,
+                "recorded_runs": len(recorded),
                 "limits": {"max_diff_bytes": st.max_diff_bytes, "max_diff_lines": st.max_diff_lines,
                            "rate_limit_per_minute": st.rate_limit_per_minute}}
 
@@ -170,6 +181,27 @@ def create_app(settings: Settings | None = None, *, root: Path | None = None, cl
         return JSONResponse({"label": d["meta"]["label"], "meta": d["meta"], "summary": d["summary"], "paired": d["paired"], "by_kind": d["by_kind"],
                              "dropped_reasons": d["dropped_reasons"], "quality": q})
 
+    @app.get("/recorded")
+    def list_recorded() -> dict:
+        return {"runs": [{"id": r.id, "model": r.model, "date": r.date, "git_sha": r.git_sha, "reviewed": r.reviewed, "n_cases": len(r.cases)} for r in recorded.values()],
+                "note": "Recorded = saved output of a real model, replayed from a file. None ships with the repo; see docs/RUN-REAL.md."}
+
+    @app.get("/recorded/{run_id}")
+    def list_recorded_cases(run_id: str) -> Response:
+        run = recorded.get(run_id)
+        if run is None:
+            return _err(404, "no such recorded run")
+        return JSONResponse({"id": run.id, "label": run.label(), "command": run.command, "cases": [{"case_id": k, "title": c["title"]} for k, c in run.cases.items()]})
+
+    @app.get("/recorded/{run_id}/{case_id}")
+    def get_recorded(run_id: str, case_id: str) -> Response:
+        run = recorded.get(run_id)
+        case = run.cases.get(case_id) if run else None
+        if run is None or case is None:
+            return _err(404, "no such recorded run or case")
+        info = {"mode": "recorded", "backend": "recorded", "label": run.label(), "served_by": None, "model": run.model, "reviewed": run.reviewed}
+        return JSONResponse({**case["result"], "mode_name": case["result"].get("mode"), "reviewer": info, "title": case["title"], "diff": case["diff"], "raw_reply": case["raw_reply"]})
+
     def choose_backend(request: Request) -> tuple[Backend | None, dict, Response | None]:
         """(backend, reviewer-info, error). Real model only with the right bearer token AND a fully configured gateway."""
         auth = request.headers.get("authorization")
@@ -182,7 +214,7 @@ def create_app(settings: Settings | None = None, *, root: Path | None = None, cl
             return None, {}, _err(503, "gateway mode is not configured on this server")
         gw = GatewayBackend(st.gateway_url, tenant="pr-reviewer", feature="review", timeout=st.gateway_timeout, api_key=st.gateway_api_key,
                             transport=gateway_transport)
-        return gw, {"backend": "gateway", "label": "real model through the llm-gateway"}, None
+        return gw, {"mode": "live", "backend": "gateway", "label": "live, via gateway"}, None
 
     @app.post("/review")
     async def review(request: Request) -> Response:
@@ -229,11 +261,14 @@ def create_app(settings: Settings | None = None, *, root: Path | None = None, cl
         if err is not None:
             return err
         run_id = "pr-999-s1-plain"
-        if backend is None:
+        if backend is None and req.reviewer == "rules":
+            backend = RulesBackend()
+            info = {"mode": "simulated", "backend": "rules", "label": RULES_LABEL, "served_by": "rules"}
+        elif backend is None:
             pr_id = (sample.pr_id if sample else by_diff.get(diff.strip()))
             run_id = f"{pr_id}-s1-plain" if pr_id else run_id
             backend = ScriptedMockBackend(labels, DEMO_PROFILE)
-            info = {"backend": "mock", "label": MOCK_LABEL, "served_by": "mock"}
+            info = {"mode": "simulated", "backend": "mock", "label": MOCK_LABEL, "served_by": "mock"}
         tap = ServedByTap(backend)
         cfg = NoiseConfig.quiet() if req.mode == "quiet" else NoiseConfig.verbose()
         rid = secrets.token_hex(4)
@@ -245,7 +280,8 @@ def create_app(settings: Settings | None = None, *, root: Path | None = None, cl
                 backend.close()                      # one HTTP client per request: close it, or sockets pile up
         ms = int((time.perf_counter() - t0) * 1000)
         if info["backend"] == "gateway":
-            info = {**info, "served_by": tap.served_by or "unknown"}
+            served = tap.served_by or "unknown"
+            info = {**info, "served_by": served, "label": f"live, via gateway, provider: {served}"}
         hide = [st.gateway_url, st.gateway_api_key, st.bearer_token]
         body = present(result, reviewer=info, hide=hide)
         body.update(request_id=rid, elapsed_ms=ms)

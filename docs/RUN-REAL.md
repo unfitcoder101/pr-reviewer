@@ -1,17 +1,33 @@
 # Running it for real (you run these; nothing here was ever run against a real model)
 
-Everything in `docs/results/` (except a folder `docs/results/real/` that YOU create by running this) is simulated. This page is how you replace "simulated" with a measured number for **your** model.
+Everything in `docs/results/` (except folders `docs/results/real/` and `docs/results/recorded/` that YOU create by running this) is simulated. This page is how you replace "simulated" with a measured number for **your** model.
 I (the assistant that built this) never called a real provider, never read a `.env`, and did not start your gateway.
 
 ## 0. The short version
 
 ```bash
+# 1. See what it would do. Calls nothing, needs no gateway settings, writes nothing.
+scripts/run_real_bench.sh --limit 6 --seeds 1 --dry-run --price-in <USD per million input tokens> --price-out <USD per million output tokens>
+
+# 2. Run it for real (you, not the assistant).
 export GATEWAY_URL=https://your-gateway.example      # base URL only
 export GATEWAY_API_KEY=...                           # same key your gateway expects; never put it in a file in this repo
-scripts/run_real_bench.sh --limit 6 --seeds 1        # prints the plan, asks y/N, then makes 12 real calls
+scripts/run_real_bench.sh --limit 6 --seeds 1 --model "<the model your gateway uses>"      # prints the plan, asks y/N, then makes 12 real calls
 ```
-Output goes to `docs/results/real/bench-real-<UTC time>-l6-s1.{md,json}` (and a `.cassette.jsonl` of the replies). It never touches the simulated files.
-The Markdown starts with **"STATUS: UNREVIEWED real-model run"** and the label **"REAL reviewer through the gateway (not simulated)"**, and lists which providers answered (`x-served-by`).
+The dry run prints: planned requests (PRs x seeds x 2), the retry worst case, estimated input tokens (characters / 4, an estimate), the output-token ceiling, and a **maximum cost only if you pass both prices** (this repo has no price list and will not invent one).
+Output goes to `docs/results/real/bench-real-<UTC time>-l6-s1.*` and never touches the simulated files:
+- `.md` / `.json`: the bench result (label **"REAL reviewer through the gateway (not simulated)"**, **"UNREVIEWED"**, which providers answered via `x-served-by`, git SHA, date, the exact command).
+- `.cassette.jsonl`: every raw reply, for replay.
+- `.recorded.json`: one case per PR with the diff, the model's raw reply, and what the pipeline made of it, plus model name, date, git SHA, `"reviewed": false`. This is what the page's "recorded" mode reads.
+
+### I review before I quote anything (and so do you)
+Nothing in this repo may quote a real-model number until a person has read the run. The script marks every result UNREVIEWED; the page shows a recorded run as UNREVIEWED until you set `"reviewed": true`. To show a run on the page after you have read it:
+```bash
+mkdir -p docs/results/recorded
+cp docs/results/real/bench-real-<stamp>.recorded.json docs/results/recorded/
+# open the copy, check the cases, then set  "reviewed": true  (the page then drops the UNREVIEWED label)
+```
+Then restart the server: it lists `GET /recorded` and the page's "Recorded runs" section. Every recorded result is labelled `recorded: saved output of <model>, <date>, git <sha>`. A broken file is skipped and logged, never shown.
 
 ### What it costs and what it sends
 - It sends the first N of the 36 synthetic PRs (small Python snippets written by `bench/generate.py`, nothing of yours) to **your gateway**, which sends them to **your provider**.

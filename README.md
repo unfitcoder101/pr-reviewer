@@ -5,8 +5,9 @@ the exact diff lines it cites**. Anything the model says that cannot be found in
 repo measures how noisy and how accurate that makes the bot.
 
 > **Every number below is simulated.** The "reviewer" in the bench is a scripted mock with assumed miss and false-alarm rates
-> (`bench/mock.py`); the PRs are 36 small synthetic ones. The results test the **harness and the noise-control mechanism**, not a real model.
-> No real provider was ever called. To measure a real model, follow [docs/RUN-REAL.md](docs/RUN-REAL.md).
+> (`bench/mock.py`) or a deterministic rules baseline (`prreview/rules.py`); the PRs are 36 small synthetic ones. The results test the **harness and the
+> noise-control mechanism**, not a real model. No real provider was ever called. To measure a real model, follow [docs/RUN-REAL.md](docs/RUN-REAL.md).
+> Every result the demo returns is labelled with exactly one mode: **simulated** (no model ran), **recorded** (saved output of a real model; none exists yet) or **live** (through the gateway, owner's token only).
 
 ## 60-second quickstart (no keys, no network, no Docker)
 
@@ -15,7 +16,8 @@ uv venv -p 3.13 .venv && uv pip install -p .venv -r requirements-dev.txt -e '.[w
 .venv/bin/python -m prreview.web                                                           # then open http://localhost:8000
 ```
 Pick a sample PR in the page and press **Review**: you get a verdict, findings with line numbers, severity and a one-line "why", and a **suppression log** of everything the filter dropped (off-diff line, duplicate, low confidence, ...).
-The reviewer behind it is a **scripted mock, not a real model** (it is labelled as such in every response).
+The default reviewer is a **rules baseline** (seven fixed checks: SQL built by string concatenation, hardcoded secrets, bare `except`, `eval`/`exec`, `shell=True`, disabled TLS verification, mutable default arguments). It is **not a model**, and every response says `simulated`.
+It works on a diff you paste, and every finding cites a changed line and says what is wrong. A scripted mock (also simulated) is a dropdown choice and shows the suppression log working.
 From the command line: `curl -s localhost:8000/review -H 'content-type: application/json' -d '{"sample_id": "pr-009"}' | python -m json.tool`.
 Prove it works end to end: `scripts/postdeploy_check.sh http://localhost:8000` (seven PASS rows). Deploy it: [docs/DEPLOY.md](docs/DEPLOY.md). Measure a real model: [docs/RUN-REAL.md](docs/RUN-REAL.md).
 
@@ -63,6 +65,29 @@ How to read it, and what it does and does not show:
 - A first run counted any comment near the bug as "found", which flattered verbose and no-filter; the metric was fixed and the old result is kept as
   `docs/results/bench-mock-v0-any-nearby-comment.md`.
 
+### Rules baseline (simulated, no model)
+
+What a model has to beat. The rules look for seven patterns; the bench has eight bug kinds and the rules only know three of them by design, so most bugs are not found.
+
+<!-- rules:start -->
+| reviewer | bug found | clean PRs with a comment | comments that are right | clean PRs wrongly blocked |
+|---|---|---|---|---|
+| rules baseline, simulated | 37.5% (18-58) | 0.0% (0-0) | 100.0% (100-100) | 0.0% (0-0) |
+
+| bug category | PRs | recall |
+|---|---|---|
+| hardcoded_secret | 3 | 100.0% (100-100) |
+| missing_none_check | 3 | 0.0% (0-0) |
+| mutable_default | 3 | 100.0% (100-100) |
+| off_by_one | 3 | 0.0% (0-0) |
+| resource_leak | 3 | 0.0% (0-0) |
+| sql_concat | 3 | 100.0% (100-100) |
+| swallowed_exception | 3 | 0.0% (0-0) |
+| wrong_comparison | 3 | 0.0% (0-0) |
+
+*rules baseline, simulated (deterministic regex rules, no model). No model: seven fixed regular-expression rules on added lines. 36 synthetic PRs, git `d60af43`, `quiet` configuration, 95% bootstrap intervals over PRs. The rules and the PRs were written by the same author, so the three kinds the rules target are found by construction; the other five are not looked for at all. Generated from `docs/results/bench-rules.json` by `scripts/build_readme_tables.py`.*
+<!-- rules:end -->
+
 ### Per bug category and false alarms (simulated, mock reviewer)
 
 <!-- quality:start -->
@@ -90,7 +115,9 @@ The CI gate fails if overall recall or precision falls by more than 3 points, an
 
 | Thing | Status | Evidence |
 |---|---|---|
-| The reviewer in every saved result and in the demo's default mode | **simulated**: a scripted mock with assumed miss and false-alarm rates | `bench/mock.py`, result files say "simulated, mock reviewer" |
+| The reviewer in the demo's default mode | **simulated**: a deterministic rules baseline (seven regex checks, no model) | `prreview/rules.py`, `tests/test_rules.py`, `docs/results/bench-rules.md` |
+| The reviewer in the main saved results | **simulated**: a scripted mock with assumed miss and false-alarm rates | `bench/mock.py`, result files say "simulated, mock reviewer" |
+| Recorded mode (saved output of a real model) | **viewer and file format only**; no recorded run exists | `prreview/web/recorded.py`, `tests/test_recorded.py` |
 | Bench numbers (bug found, precision, false alarms, per category) | **simulated**; they test the harness and the noise control, not a model | `docs/results/` |
 | Diff parser, noise control, verdict rule, injection fencing | **real code**, unit-tested | `docs/CLAIMS.md` C1-C9 |
 | Web API limits (size, per-IP rate, daily cap, origin check), bearer-gated gateway mode, secret-free logs | **real code**, tested with an in-process client and against a local uvicorn server | `tests/test_web_app.py`, `tests/test_postdeploy_script.py` |
@@ -135,12 +162,18 @@ flowchart LR
       L["origin check, rate limit per IP,<br/>daily cap, size limits"] --> Q["review pipeline<br/>parse, fence, noise control, verdict"]
       Q --> S["suppression log + severity + why"]
     end
-    Q -->|"default"| M["scripted MOCK reviewer<br/>(no network)"]
-    Q -->|"only with the owner's bearer token<br/>and REVIEWER_BACKEND=gateway"| G["your llm-gateway<br/>x-tenant: pr-reviewer, x-feature: review"]
+    Q -->|"default: simulated"| M["rules baseline (or scripted mock)<br/>no model, no network"]
+    Q -->|"recorded"| R["saved real-model output<br/>from a file (none yet)"]
+    Q -->|"live: only with the owner's bearer token<br/>and REVIEWER_BACKEND=gateway"| G["your llm-gateway<br/>x-tenant: pr-reviewer, x-feature: review"]
     G --> P["provider (x-served-by shown in the UI)"]
 ```
-Endpoints: `POST /review` (diff or `sample_id` in, findings + verdict + suppression log out), `GET /health`, `GET /bench` (the saved simulated results), `GET /samples`, `GET /`.
-Public visitors always get the mock. Gateway mode needs three server settings **and** a request carrying `DEMO_BEARER_TOKEN`; otherwise 401/503. Limits are per instance and in memory (a restart resets them); see [docs/DEPLOY.md](docs/DEPLOY.md) for every setting.
+Endpoints: `POST /review` (diff or `sample_id` in, optional `"reviewer": "rules" | "mock"`; findings + verdict + suppression log out), `GET /health`, `GET /bench` (the saved simulated results), `GET /samples`, `GET /recorded` (saved real-model runs; empty today), `GET /`.
+Public visitors always get a simulated reviewer. Gateway mode needs three server settings **and** a request carrying `DEMO_BEARER_TOKEN`; otherwise 401/503. Limits are per instance and in memory (a restart resets them); see [docs/DEPLOY.md](docs/DEPLOY.md) for every setting.
+
+## How it uses the gateway
+
+The reviewer never talks to a model provider. It talks to [llm-gateway](https://github.com/unfitcoder101/llm-gateway) (a separate project: routing, failover, per-tenant accounting) over one HTTP call, `POST /v1/chat/completions`, with these headers: `x-tenant: pr-reviewer`, `x-feature: review` (the CLI and the bench default to `pr-review`), `x-run-id` and `x-request-id` (so one review is traceable), and `x-expect: json` (so an HTTP-200 reply that is not JSON counts as a failure and the gateway fails over). The key comes only from `GATEWAY_API_KEY`. The gateway's answer carries `x-served-by`, the provider that really answered; the page shows it as `live, via gateway, provider: <name>`.
+What was checked: against the gateway's code running locally with **mock providers only** (headers arrive, `x-served-by` read, 502/timeout/junk handled), see `docs/results/gateway-contract.txt`. What was not: any real provider, or a deployed gateway (CLAIMS U8). Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## How it works
 
@@ -208,16 +241,14 @@ python -m bench.mockgw --port 8765 --profile demo                             # 
 - Secrets: the gateway key is read only from `GATEWAY_API_KEY`; `.env` files are never read or committed; `scripts/secret_scan.py` runs in CI.
 
 ## Known limitations
-- **Nothing here was measured on a real model.** The mock's miss and false-alarm rates are assumptions; the real ones are unknown until you run [docs/RUN-REAL.md](docs/RUN-REAL.md).
-- 36 small synthetic Python PRs with one bug each. Real PRs are larger, touch many files, and have subtler bugs; the effect sizes will not carry over.
-- "Found" means a medium/high comment cites the bug's file within two lines. A comment can land there for the wrong reason (this inflates verbose and no-filter a little); it is a proxy, not a judgement of the explanation.
-- The evidence check proves a comment points at real changed code, not that the claim is true. A wrong but well-quoted comment passes.
-- A model that obeys an injected instruction can stay silent about a real bug; the tool flags the injected text but cannot force a finding.
-- Python-aware context only (`ast`); other languages get nearby lines. Test evidence runs pytest only.
-- The GitHub Action, the CI workflow, `render.yaml` and the Dockerfile were written and unit-checked (YAML shape, safety rules, text inspection) but **not run on GitHub and not deployed** (the Docker image was built and run locally, see above); the repo was never pushed.
-- The web demo's rate limit and daily cap live in memory: single instance only, reset on restart. `ALLOWED_ORIGINS` protects browsers, not scripts.
-- On a pasted diff the demo's mock cannot find real bugs (it only knows the seeded ones in the sample PRs); it can only show the filter working on its scripted noise.
-- The cost figures use placeholder prices (`bench/metrics.py::PRICES`); latency in simulated runs is the in-process time of the mock, not a model's.
+The full list, with where each detail lives: [docs/KNOWN-LIMITATIONS.md](docs/KNOWN-LIMITATIONS.md). The ones to know first:
+- **Nothing here was measured on a real model.** The mock's rates are assumptions and the rules baseline is seven fixed patterns; see [docs/RUN-REAL.md](docs/RUN-REAL.md) to measure one.
+- 36 small synthetic Python PRs with one bug each; effect sizes will not carry over to real PRs.
+- The default rules baseline looks at one added line at a time: it misses most bug kinds and can flag safe code.
+- Not deployed, not run on GitHub, browser-checked in headless Chromium only; the web limits live in memory (single instance).
+
+## More documents
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (the pieces and why) · [docs/KNOWN-LIMITATIONS.md](docs/KNOWN-LIMITATIONS.md) · [docs/INTERVIEW.md](docs/INTERVIEW.md) (10 questions about this code, and resume bullets that use only measured, labelled facts) · [docs/RUN-REAL.md](docs/RUN-REAL.md) (you run a real model; `--dry-run` first)
 
 ## Learn, rebuild, verify
 [docs/CONCEPTS.md](docs/CONCEPTS.md) · [LEARN.md](LEARN.md) · [docs/LEARNING-ROADMAP.md](docs/LEARNING-ROADMAP.md) · [exercises/README.md](exercises/README.md) (rebuild the diff parser, noise filter, verdict rule and metrics) · [docs/CLAIMS.md](docs/CLAIMS.md) (every claim mapped to a test or a saved result) · [docs/adr/](docs/adr) · [STATE.md](STATE.md)

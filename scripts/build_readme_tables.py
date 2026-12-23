@@ -2,7 +2,7 @@
 
     python scripts/build_readme_tables.py          # rewrite README.md
     python scripts/build_readme_tables.py --check  # exit 1 if README.md is out of date (a test runs this)
-Markers: <!-- results:start --> ... <!-- results:end -->  and  <!-- quality:start --> ... <!-- quality:end -->
+Markers: <!-- results:start --> ... <!-- results:end -->, <!-- quality:start --> ... <!-- quality:end --> and <!-- rules:start --> ... <!-- rules:end -->
 """
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 START, END = "<!-- results:start -->", "<!-- results:end -->"
 QSTART, QEND = "<!-- quality:start -->", "<!-- quality:end -->"
+RSTART, REND = "<!-- rules:start -->", "<!-- rules:end -->"
 NAMES = {"quiet": "quiet (default)", "verbose": "verbose", "quiet_no_filter": "quiet, evidence check OFF", "quiet_with_evidence": "quiet + test evidence"}
 
 
@@ -58,6 +59,24 @@ def quality_table() -> str:
     return "\n".join(L)
 
 
+def rules_table() -> str:
+    d = json.loads((ROOT / "docs/results/bench-rules.json").read_text())
+    meta, q = d["meta"], d["quality"]
+    c = d["summary"]["quiet"]
+
+    def cell(m: dict) -> str:
+        return "n/a" if m["value"] is None else f"{m['value'] * 100:.1f}% ({m['lo'] * 100:.0f}-{m['hi'] * 100:.0f})"
+    L = ["| reviewer | bug found | clean PRs with a comment | comments that are right | clean PRs wrongly blocked |", "|---|---|---|---|---|",
+         f"| rules baseline, simulated | {cell(c['bug_found_rate'])} | {cell(q['clean']['false_alarm_rate'])} | {cell(c['precision'])} | {cell(c['false_block_rate'])} |", "",
+         "| bug category | PRs | recall |", "|---|---|---|"]
+    for k, m in q["by_category"].items():
+        L.append(f"| {k} | {m['n_prs']} | {cell(m['recall'])} |")
+    L += ["", f"*{meta['label']}. No model: seven fixed regular-expression rules on added lines. {meta['n_prs']} synthetic PRs, git `{meta['git_sha']}`, `quiet` configuration, 95% bootstrap intervals over PRs. "
+          "The rules and the PRs were written by the same author, so the three kinds the rules target are found by construction; the other five are not looked for at all. "
+          "Generated from `docs/results/bench-rules.json` by `scripts/build_readme_tables.py`.*"]
+    return "\n".join(L)
+
+
 def meta_n(d: dict) -> int:
     return int(d["quality"]["clean"]["n_prs"] + sum(c["n_prs"] for c in d["quality"]["by_category"].values()))
 
@@ -66,7 +85,9 @@ def render(text: str) -> str:
     a, b = text.index(START) + len(START), text.index(END)
     text = text[:a] + "\n" + table() + "\n" + text[b:]
     a, b = text.index(QSTART) + len(QSTART), text.index(QEND)
-    return text[:a] + "\n" + quality_table() + "\n" + text[b:]
+    text = text[:a] + "\n" + quality_table() + "\n" + text[b:]
+    a, b = text.index(RSTART) + len(RSTART), text.index(REND)
+    return text[:a] + "\n" + rules_table() + "\n" + text[b:]
 
 
 def main() -> int:
