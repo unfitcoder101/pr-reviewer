@@ -125,7 +125,7 @@ Test evidence (the repository's tests, run before and after the change):
 No comments (quiet mode).      2 finding(s) dropped: 1 low_confidence, 1 quote_mismatch
 ```
 
-## The public demo (web)
+## The public demo (web)            
 
 ```mermaid
 flowchart LR
@@ -173,7 +173,7 @@ flowchart LR
 | `low_confidence`, `low_severity` | below the quiet-mode thresholds (verbose mode keeps them) |
 | `over_cap` | more than N comments (default 3); the most severe and confident are kept |
 
-## Use it
+## Use it          
 
 ```bash
 uv venv -p 3.13 .venv && uv pip install -p .venv -r requirements-dev.txt -e .
