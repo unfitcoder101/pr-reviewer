@@ -1,4 +1,4 @@
-# prreview: a PR review bot that stays quiet unless it can prove its point
+# prreview: a PR review bot that stays quiet unless it can prove its point            
 
 Reads a diff, asks an LLM (through your own gateway) for problems, and returns **a verdict plus a few comments, each pinned to
 the exact diff lines it cites**. Anything the model says that cannot be found in the diff is dropped and logged. An eval in this
@@ -8,7 +8,7 @@ repo measures how noisy and how accurate that makes the bot.
 > (`bench/mock.py`); the PRs are 36 small synthetic ones. The results test the **harness and the noise-control mechanism**, not a real model.
 > No real provider was ever called. To measure a real model, follow [docs/RUN-REAL.md](docs/RUN-REAL.md).
 
-## 60-second quickstart (no keys, no network, no Docker)
+## 60-second quickstart (no keys, no network, no Docker)                      
 
 ```bash
 uv venv -p 3.13 .venv && uv pip install -p .venv -r requirements-dev.txt -e '.[web]'      # ~20 s
